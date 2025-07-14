@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test API Frontend</title>
+</head>
+<body>
+    <h1>Test API Frontend</h1>
+    <button onclick="testAPI()">Test Voyage Creation API</button>
+    <div id="result"></div>
+
+    <script>
+        async function testAPI() {
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = 'Testing...';
+            
+            try {
+                const testData = {
+                    id_facture: 'FAC-FRONTEND-' + Date.now(),
+                    date_recu: new Date().toISOString().split('T')[0],
+                    tracteur_matricule: 'TR-' + Date.now(),
+                    sr_matricule: 'SR-' + Date.now(),
+                    depart_place_type: 'Paris',
+                    arrive_place_type: 'Lyon',
+                    n_cmr: 'CMR-' + Date.now(),
+                    montant_achat: 1000.00,
+                    montant_vente: 1200.00,
+                    echeances: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+                    modalites_paiement: 'virement',
+                    fournisseur_id: 1,
+                    driver_id: 4,
+                    sous_traitant_id: 4,
+                    vehicle_id: 3,
+                    type_voyage: 'aller',
+                    date_depart: '2025-07-17',
+                    heure_depart: '19:20',
+                    cargo_description: 'Test from frontend',
+                    weight: 1000,
+                    volume_unit: 'kg',
+                    special_refrigerated: false,
+                    special_dangerous: false,
+                    special_fragile: false,
+                    intermediate_stops: []
+                };
+
+                console.log('Sending data:', testData);
+
+                const response = await fetch('/api/test/voyages', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    body: JSON.stringify(testData)
+                });
+
+                console.log('Response status:', response.status);
+                console.log('Response headers:', response.headers);
+
+                const responseText = await response.text();
+                console.log('Response text:', responseText);
+
+                if (response.ok) {
+                    const result = JSON.parse(responseText);
+                    resultDiv.innerHTML = '<h3>Success!</h3><pre>' + JSON.stringify(result, null, 2) + '</pre>';
+                } else {
+                    resultDiv.innerHTML = '<h3>Error!</h3><p>Status: ' + response.status + '</p><pre>' + responseText + '</pre>';
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                resultDiv.innerHTML = '<h3>Network Error!</h3><p>' + error.message + '</p>';
+            }
+        }
+    </script>
+</body>
+</html>

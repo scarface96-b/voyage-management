@@ -1,0 +1,120 @@
+version: '3.8'
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: voyage-management-app
+    restart: unless-stopped
+    ports:
+      - "8000:80"
+    volumes:
+      - ./storage:/var/www/html/storage
+      - ./.env:/var/www/html/.env
+    depends_on:
+      - db
+      - redis
+      - minio
+    networks:
+      - voyage-network
+    environment:
+      - APP_ENV=local
+      - DB_HOST=db
+      - REDIS_HOST=redis
+      - MINIO_ENDPOINT=http://minio:9000
+
+  db:
+    image: mysql:8.0
+    container_name: voyage-management-db
+    restart: unless-stopped
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_DATABASE: voyage_management
+      MYSQL_ROOT_PASSWORD: root_password
+      MYSQL_USER: voyage_user
+      MYSQL_PASSWORD: voyage_password
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./docker/mysql/my.cnf:/etc/mysql/conf.d/my.cnf
+    networks:
+      - voyage-network
+
+  redis:
+    image: redis:7-alpine
+    container_name: voyage-management-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - voyage-network
+    command: redis-server --appendonly yes
+
+  minio:
+    image: minio/minio:latest
+    container_name: voyage-management-minio
+    restart: unless-stopped
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    volumes:
+      - minio_data:/data
+    networks:
+      - voyage-network
+    command: server /data --console-address ":9001"
+
+  # Queue worker for background jobs
+  queue:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: voyage-management-queue
+    restart: unless-stopped
+    volumes:
+      - ./storage:/var/www/html/storage
+      - ./.env:/var/www/html/.env
+    depends_on:
+      - db
+      - redis
+    networks:
+      - voyage-network
+    command: php artisan queue:work --sleep=3 --tries=3 --max-time=3600
+
+  # Scheduler for cron jobs
+  scheduler:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: voyage-management-scheduler
+    restart: unless-stopped
+    volumes:
+      - ./storage:/var/www/html/storage
+      - ./.env:/var/www/html/.env
+    depends_on:
+      - db
+      - redis
+    networks:
+      - voyage-network
+    command: >
+      sh -c "while true; do
+        php artisan schedule:run --verbose --no-interaction &
+        sleep 60
+      done"
+
+volumes:
+  db_data:
+    driver: local
+  redis_data:
+    driver: local
+  minio_data:
+    driver: local
+
+networks:
+  voyage-network:
+    driver: bridge
