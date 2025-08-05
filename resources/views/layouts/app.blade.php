@@ -28,6 +28,15 @@
                 <a href="{{ route('voyages.index') }}" class="block py-2.5 px-4 rounded transition duration-200 hover:bg-blue-700 {{ request()->routeIs('voyages.*') ? 'bg-blue-700' : '' }}">
                     <i class="fas fa-ship mr-2"></i> Voyages
                 </a>
+                <a href="{{ route('crm.clients.index') }}" class="block py-2.5 px-4 rounded transition duration-200 hover:bg-blue-700 {{ request()->routeIs('crm.clients.*') ? 'bg-blue-700' : '' }}">
+                    <i class="fas fa-user-friends mr-2"></i> Clients
+                </a>
+                <a href="{{ route('vehicles.index') }}" class="block py-2.5 px-4 rounded transition duration-200 hover:bg-blue-700 {{ request()->routeIs('vehicles.*') ? 'bg-blue-700' : '' }}">
+                    <i class="fas fa-truck mr-2"></i> Vehicles
+                </a>
+                <a href="{{ route('subcontractors.index') }}" class="block py-2.5 px-4 rounded transition duration-200 hover:bg-blue-700 {{ request()->routeIs('subcontractors.*') ? 'bg-blue-700' : '' }}">
+                    <i class="fas fa-building mr-2"></i> Sous-traitants
+                </a>
                 <a href="{{ route('users.index') }}" class="block py-2.5 px-4 rounded transition duration-200 hover:bg-blue-700 {{ request()->routeIs('users.*') ? 'bg-blue-700' : '' }}">
                     <i class="fas fa-users mr-2"></i> Users
                 </a>

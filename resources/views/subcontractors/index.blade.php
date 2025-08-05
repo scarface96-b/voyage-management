@@ -1,9 +1,9 @@
-@extends('layouts.app')
+@extends('layouts.admin')
 
 @section('title', 'Gestion des Sous-traitants')
 
 @section('content')
-<div class="container mx-auto px-4 py-6">
+<div>
     <div class="flex justify-between items-center mb-6">
         <div>
             <h1 class="text-3xl font-bold text-gray-900">Gestion des Sous-traitants</h1>

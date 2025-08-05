@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vehicle Delete Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .vehicle { border: 1px solid #ccc; padding: 10px; margin: 10px 0; border-radius: 5px; }
+        .delete-btn { background: #dc3545; color: white; border: none; padding: 5px 10px; border-radius: 3px; cursor: pointer; }
+        .delete-btn:hover { background: #c82333; }
+        .success { color: green; }
+        .error { color: red; }
+        #log { background: #f8f9fa; padding: 10px; border-radius: 5px; margin-top: 20px; white-space: pre-wrap; }
+    </style>
+</head>
+<body>
+    <h1>Vehicle Delete Test</h1>
+    <p>This page tests the vehicle deletion API directly without Vue.js</p>
+    
+    <button onclick="loadVehicles()" style="background: #007bff; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer;">Load Vehicles</button>
+    
+    <div id="vehicles"></div>
+    <div id="log"></div>
+
+    <script>
+        function log(message) {
+            const logDiv = document.getElementById('log');
+            logDiv.textContent += new Date().toLocaleTimeString() + ': ' + message + '\n';
+        }
+
+        async function loadVehicles() {
+            log('Loading vehicles...');
+            try {
+                const response = await fetch('/api/test/vehicles', {
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    }
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    displayVehicles(data.data || []);
+                    log(`Loaded ${data.data?.length || 0} vehicles successfully`);
+                } else {
+                    log(`Error loading vehicles: ${response.status} ${response.statusText}`);
+                }
+            } catch (error) {
+                log(`Network error: ${error.message}`);
+            }
+        }
+
+        function displayVehicles(vehicles) {
+            const vehiclesDiv = document.getElementById('vehicles');
+            vehiclesDiv.innerHTML = '';
+            
+            if (vehicles.length === 0) {
+                vehiclesDiv.innerHTML = '<p>No vehicles found</p>';
+                return;
+            }
+
+            vehicles.forEach(vehicle => {
+                const vehicleDiv = document.createElement('div');
+                vehicleDiv.className = 'vehicle';
+                vehicleDiv.innerHTML = `
+                    <h3>${vehicle.name} (ID: ${vehicle.id})</h3>
+                    <p><strong>Type:</strong> ${vehicle.type}</p>
+                    <p><strong>Owner:</strong> ${vehicle.owner_type} ${vehicle.owner_id ? `(ID: ${vehicle.owner_id})` : ''}</p>
+                    <p><strong>License:</strong> ${vehicle.license_plate || vehicle.registration_number}</p>
+                    <p><strong>Status:</strong> ${vehicle.status}</p>
+                    <button class="delete-btn" onclick="deleteVehicle(${vehicle.id}, '${vehicle.name}')">
+                        Delete Vehicle
+                    </button>
+                `;
+                vehiclesDiv.appendChild(vehicleDiv);
+            });
+        }
+
+        async function deleteVehicle(vehicleId, vehicleName) {
+            if (!confirm(`Are you sure you want to delete vehicle "${vehicleName}" (ID: ${vehicleId})?`)) {
+                return;
+            }
+
+            log(`Attempting to delete vehicle ${vehicleId} (${vehicleName})...`);
+            
+            try {
+                const response = await fetch(`/api/test/vehicles/${vehicleId}`, {
+                    method: 'DELETE',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    }
+                });
+                
+                const responseText = await response.text();
+                log(`DELETE Response Status: ${response.status}`);
+                log(`DELETE Response Body: ${responseText}`);
+                
+                if (response.ok) {
+                    const result = JSON.parse(responseText);
+                    log(`✅ SUCCESS: ${result.message}`);
+                    // Reload vehicles to show updated list
+                    setTimeout(loadVehicles, 1000);
+                } else {
+                    log(`❌ ERROR: HTTP ${response.status} - ${responseText}`);
+                }
+            } catch (error) {
+                log(`❌ NETWORK ERROR: ${error.message}`);
+            }
+        }
+
+        // Load vehicles on page load
+        window.onload = loadVehicles;
+    </script>
+</body>
+</html>

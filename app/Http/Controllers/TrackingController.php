@@ -8,6 +8,7 @@ use App\Models\DriverLocation;
 use App\Models\Vehicle;
 use App\Models\User;
 use App\Models\Voyage;
+use App\Helpers\PhpCompatibility;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -113,10 +114,11 @@ class TrackingController extends Controller
 
     /**
      * Update driver location (API endpoint for mobile apps)
+     * Compatible with PHP 7.4+ - uses explicit type casting and safe null handling
      */
     public function updateDriverLocation(Request $request, User $driver)
     {
-        $request->validate([
+        $validated = $request->validate([
             'latitude' => ['required', 'numeric', 'between:-90,90'],
             'longitude' => ['required', 'numeric', 'between:-180,180'],
             'accuracy' => ['nullable', 'numeric', 'min:0'],
@@ -127,24 +129,38 @@ class TrackingController extends Controller
             'metadata' => ['nullable', 'array'],
         ]);
 
+        // Use safe null handling for older PHP versions
+        $status = isset($validated['status']) ? $validated['status'] : 'available';
+        $dutyStatus = isset($validated['duty_status']) ? $validated['duty_status'] : 'off_duty';
+        $vehicleId = isset($validated['vehicle_id']) ? (int) $validated['vehicle_id'] : null;
+        $voyageId = isset($validated['voyage_id']) ? (int) $validated['voyage_id'] : null;
+        $accuracy = isset($validated['accuracy']) ? (float) $validated['accuracy'] : null;
+        $metadata = isset($validated['metadata']) ? $validated['metadata'] : null;
+
         $location = DriverLocation::create([
-            'driver_id' => $driver->id,
-            'vehicle_id' => $request->vehicle_id,
-            'voyage_id' => $request->voyage_id,
-            'latitude' => $request->latitude,
-            'longitude' => $request->longitude,
-            'accuracy' => $request->accuracy,
-            'status' => $request->status ?? 'available',
-            'duty_status' => $request->duty_status ?? 'off_duty',
+            'driver_id' => (int) $driver->id,
+            'vehicle_id' => $vehicleId,
+            'voyage_id' => $voyageId,
+            'latitude' => (float) $validated['latitude'],
+            'longitude' => (float) $validated['longitude'],
+            'accuracy' => $accuracy,
+            'status' => $status,
+            'duty_status' => $dutyStatus,
             'located_at' => now(),
             'location_source' => 'mobile',
-            'metadata' => $request->metadata,
+            'metadata' => $metadata,
         ]);
 
         return response()->json([
             'success' => true,
             'message' => 'Location updated successfully',
-            'data' => $location
+            'data' => $location,
+            'php_version' => PhpCompatibility::getPhpVersion(),
+            'compatibility_info' => [
+                'php_8_plus' => PhpCompatibility::isPhp8Plus(),
+                'union_types_supported' => PhpCompatibility::supportsUnionTypes(),
+                'match_supported' => PhpCompatibility::supportsMatchExpression()
+            ]
         ]);
     }
 

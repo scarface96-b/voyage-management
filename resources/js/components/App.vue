@@ -47,6 +47,13 @@
                   >
                     Drivers
                   </button>
+                  <button 
+                    @click="currentView = 'subcontractors'" 
+                    :class="currentView === 'subcontractors' ? 'bg-blue-700' : 'hover:bg-blue-700'"
+                    class="px-3 py-2 rounded-md text-sm font-medium transition-colors"
+                  >
+                    Sous-traitants
+                  </button>
                 </template>
               </div>
             </div>
@@ -90,6 +97,12 @@
           @create-voyage="showVoyageForm = true"
           @edit-voyage="editVoyage"
           @view-voyage="viewVoyage"
+          @assign-voyage="assignVoyage"
+          @validate-attribution="validateAttribution"
+          @validate-decrochage="validateDecrochage"
+          @validate-cmr="validateCMR"
+          @duplicate-voyage="duplicateVoyage"
+          @delete-voyage="deleteVoyage"
         />
       </div>
 
@@ -99,6 +112,7 @@
           :vehicles="vehicles" 
           @create-vehicle="showVehicleForm = true"
           @edit-vehicle="editVehicle"
+          @delete-vehicle="deleteVehicle"
         />
       </div>
 
@@ -129,6 +143,237 @@
           @duplicate-driver="duplicateDriver"
         />
       </div>
+
+      <!-- Subcontractors View -->
+      <div v-if="currentView === 'subcontractors'" class="px-4 py-6 sm:px-0">
+        <div class="bg-white rounded-lg shadow">
+          <!-- Header -->
+          <div class="px-6 py-4 border-b border-gray-200">
+            <div class="flex justify-between items-center">
+              <div>
+                <h1 class="text-2xl font-bold text-gray-900">Gestion des Sous-traitants</h1>
+                <p class="text-gray-600 mt-1">Gérer les sous-traitants, leurs chauffeurs et véhicules</p>
+              </div>
+              <div class="flex space-x-3">
+                <button 
+                  @click="showSubcontractorForm = true"
+                  class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium flex items-center"
+                >
+                  <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                  </svg>
+                  Nouveau Sous-traitant
+                </button>
+                <a href="/subcontractors" class="bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded-lg font-medium flex items-center">
+                  <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path>
+                  </svg>
+                  Interface Complète
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <!-- Stats Cards -->
+          <div class="px-6 py-4 bg-gray-50 border-b border-gray-200">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+              <div class="bg-white p-4 rounded-lg shadow-sm">
+                <div class="flex items-center">
+                  <div class="p-2 bg-blue-100 rounded-lg">
+                    <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
+                    </svg>
+                  </div>
+                  <div class="ml-4">
+                    <p class="text-sm font-medium text-gray-600">Total Sous-traitants</p>
+                    <p class="text-2xl font-semibold text-gray-900">{{ subcontractors.length }}</p>
+                  </div>
+                </div>
+              </div>
+              
+              <div class="bg-white p-4 rounded-lg shadow-sm">
+                <div class="flex items-center">
+                  <div class="p-2 bg-green-100 rounded-lg">
+                    <svg class="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                  </div>
+                  <div class="ml-4">
+                    <p class="text-sm font-medium text-gray-600">Actifs</p>
+                    <p class="text-2xl font-semibold text-gray-900">{{ subcontractors.filter(s => s.status === 'active').length }}</p>
+                  </div>
+                </div>
+              </div>
+              
+              <div class="bg-white p-4 rounded-lg shadow-sm">
+                <div class="flex items-center">
+                  <div class="p-2 bg-yellow-100 rounded-lg">
+                    <svg class="w-6 h-6 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                  </div>
+                  <div class="ml-4">
+                    <p class="text-sm font-medium text-gray-600">En Attente</p>
+                    <p class="text-2xl font-semibold text-gray-900">{{ subcontractors.filter(s => s.status === 'pending').length }}</p>
+                  </div>
+                </div>
+              </div>
+              
+              <div class="bg-white p-4 rounded-lg shadow-sm">
+                <div class="flex items-center">
+                  <div class="p-2 bg-purple-100 rounded-lg">
+                    <svg class="w-6 h-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path>
+                    </svg>
+                  </div>
+                  <div class="ml-4">
+                    <p class="text-sm font-medium text-gray-600">Voyages Assignés</p>
+                    <p class="text-2xl font-semibold text-gray-900">{{ getTotalAssignedVoyages() }}</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Search and Filters -->
+          <div class="px-6 py-4 border-b border-gray-200">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-3 sm:space-y-0">
+              <div class="flex-1 max-w-lg">
+                <div class="relative">
+                  <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                    <svg class="h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                    </svg>
+                  </div>
+                  <input 
+                    v-model="subcontractorSearchTerm"
+                    type="text" 
+                    class="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md leading-5 bg-white placeholder-gray-500 focus:outline-none focus:placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                    placeholder="Rechercher un sous-traitant..."
+                  >
+                </div>
+              </div>
+              <div class="flex items-center space-x-3">
+                <select 
+                  v-model="subcontractorStatusFilter"
+                  class="block w-full pl-3 pr-10 py-2 text-base border border-gray-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 rounded-md"
+                >
+                  <option value="">Tous les statuts</option>
+                  <option value="available">Disponible</option>
+                  <option value="busy">Occupé</option>
+                  <option value="on_leave">En congé</option>
+                  <option value="inactive">Inactif</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Subcontractors List -->
+          <div class="overflow-hidden">
+            <div v-if="filteredSubcontractors.length === 0" class="text-center py-12">
+              <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
+              </svg>
+              <h3 class="mt-2 text-sm font-medium text-gray-900">Aucun sous-traitant</h3>
+              <p class="mt-1 text-sm text-gray-500">Commencez par créer un nouveau sous-traitant.</p>
+              <div class="mt-6">
+                <button 
+                  @click="showSubcontractorForm = true"
+                  class="inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700"
+                >
+                  <svg class="-ml-1 mr-2 h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                  </svg>
+                  Nouveau Sous-traitant
+                </button>
+              </div>
+            </div>
+
+            <div v-else class="overflow-x-auto">
+              <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-50">
+                  <tr>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Sous-traitant</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Contact</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Statut</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Chauffeurs</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Véhicules</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Voyages</th>
+                    <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                  </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                  <tr v-for="subcontractor in filteredSubcontractors" :key="subcontractor.id" class="hover:bg-gray-50">
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <div class="flex items-center">
+                        <div class="flex-shrink-0 h-10 w-10">
+                          <div class="h-10 w-10 rounded-full bg-blue-100 flex items-center justify-center">
+                            <span class="text-sm font-medium text-blue-600">{{ getInitials(subcontractor.name) }}</span>
+                          </div>
+                        </div>
+                        <div class="ml-4">
+                          <div class="text-sm font-medium text-gray-900">{{ subcontractor.name }}</div>
+                          <div class="text-sm text-gray-500">{{ subcontractor.company || 'N/A' }}</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <div class="text-sm text-gray-900">{{ subcontractor.email }}</div>
+                      <div class="text-sm text-gray-500">{{ subcontractor.phone || 'N/A' }}</div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span :class="getSubcontractorStatusClass(subcontractor.status)" class="inline-flex px-2 py-1 text-xs font-semibold rounded-full">
+                        {{ getSubcontractorStatusText(subcontractor.status) }}
+                      </span>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                      {{ subcontractor.drivers_count || 0 }}
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                      {{ subcontractor.vehicles_count || 0 }}
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                      {{ subcontractor.voyages_count || 0 }}
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                      <div class="flex items-center justify-end space-x-2">
+                        <button 
+                          @click="viewSubcontractor(subcontractor)"
+                          class="text-blue-600 hover:text-blue-900 p-1 rounded"
+                          title="Voir détails"
+                        >
+                          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                          </svg>
+                        </button>
+                        <button 
+                          @click="editSubcontractor(subcontractor)"
+                          class="text-indigo-600 hover:text-indigo-900 p-1 rounded"
+                          title="Modifier"
+                        >
+                          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                          </svg>
+                        </button>
+                        <button 
+                          @click="deleteSubcontractor(subcontractor)"
+                          class="text-red-600 hover:text-red-900 p-1 rounded"
+                          title="Supprimer"
+                        >
+                          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                          </svg>
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
     </main>
 
     <!-- Modals -->
@@ -145,6 +390,7 @@
     <Modal v-if="showVehicleForm" @close="showVehicleForm = false">
       <VehicleForm 
         :vehicle="selectedVehicle"
+        :subcontractors="subcontractors"
         @save="saveVehicle"
         @cancel="showVehicleForm = false"
       />
@@ -163,6 +409,7 @@
     <Modal v-if="showDriverForm" @close="showDriverForm = false">
       <DriverForm 
         :driver="selectedDriver"
+        :subcontractors="subcontractors"
         @save="saveDriver"
         @cancel="showDriverForm = false"
       />
@@ -228,63 +475,6 @@
             </div>
           </div>
 
-          <!-- Address Information -->
-          <div v-if="selectedClient?.address" class="bg-white shadow rounded-lg p-6">
-            <h4 class="text-md font-medium text-gray-900 mb-4">Address Information</h4>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div class="md:col-span-2">
-                <label class="block text-sm font-medium text-gray-500">Address</label>
-                <p class="mt-1 text-sm text-gray-900">{{ selectedClient?.address }}</p>
-              </div>
-              <div>
-                <label class="block text-sm font-medium text-gray-500">City</label>
-                <p class="mt-1 text-sm text-gray-900">{{ selectedClient?.city || 'N/A' }}</p>
-              </div>
-              <div>
-                <label class="block text-sm font-medium text-gray-500">Postal Code</label>
-                <p class="mt-1 text-sm text-gray-900">{{ selectedClient?.postal_code || 'N/A' }}</p>
-              </div>
-              <div>
-                <label class="block text-sm font-medium text-gray-500">Country</label>
-                <p class="mt-1 text-sm text-gray-900">{{ selectedClient?.country || 'N/A' }}</p>
-              </div>
-              <div>
-                <label class="block text-sm font-medium text-gray-500">Region</label>
-                <p class="mt-1 text-sm text-gray-900">{{ selectedClient?.region || 'N/A' }}</p>
-              </div>
-            </div>
-          </div>
-
-          <!-- Business Information -->
-          <div v-if="selectedClient?.industry || selectedClient?.tax_number" class="bg-white shadow rounded-lg p-6">
-            <h4 class="text-md font-medium text-gray-900 mb-4">Business Information</h4>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label class="block text-sm font-medium text-gray-500">Industry</label>
-                <p class="mt-1 text-sm text-gray-900">{{ selectedClient?.industry || 'N/A' }}</p>
-              </div>
-              <div>
-                <label class="block text-sm font-medium text-gray-500">Tax Number</label>
-                <p class="mt-1 text-sm text-gray-900">{{ selectedClient?.tax_number || 'N/A' }}</p>
-              </div>
-              <div>
-                <label class="block text-sm font-medium text-gray-500">Website</label>
-                <p class="mt-1 text-sm text-gray-900">
-                  <a v-if="selectedClient?.website" :href="selectedClient.website" target="_blank" class="text-blue-600 hover:text-blue-800">
-                    {{ selectedClient.website }}
-                  </a>
-                  <span v-else>N/A</span>
-                </p>
-              </div>
-              <div>
-                <label class="block text-sm font-medium text-gray-500">Annual Revenue</label>
-                <p class="mt-1 text-sm text-gray-900">
-                  {{ selectedClient?.annual_revenue ? `€${formatCurrency(selectedClient.annual_revenue)}` : 'N/A' }}
-                </p>
-              </div>
-            </div>
-          </div>
-
           <!-- Statistics -->
           <div class="bg-white shadow rounded-lg p-6">
             <h4 class="text-md font-medium text-gray-900 mb-4">Statistics</h4>
@@ -299,12 +489,6 @@
               </div>
             </div>
           </div>
-
-          <!-- Notes -->
-          <div v-if="selectedClient?.notes" class="bg-white shadow rounded-lg p-6">
-            <h4 class="text-md font-medium text-gray-900 mb-4">Notes</h4>
-            <p class="text-sm text-gray-900">{{ selectedClient.notes }}</p>
-          </div>
         </div>
 
         <!-- Close Button -->
@@ -314,6 +498,25 @@
           </button>
         </div>
       </div>
+    </Modal>
+
+    <!-- Subcontractor Creation/Edit Modal -->
+    <Modal v-if="showSubcontractorForm" @close="showSubcontractorForm = false">
+      <SubcontractorForm 
+        :subcontractor="selectedSubcontractor"
+        @save="saveSubcontractor"
+        @cancel="showSubcontractorForm = false"
+      />
+    </Modal>
+
+    <!-- Subcontractor Details Modal -->
+    <Modal v-if="showSubcontractorDetails" @close="showSubcontractorDetails = false">
+      <SubcontractorDetails 
+        :subcontractor="selectedSubcontractor"
+        @close="showSubcontractorDetails = false"
+        @edit="editSubcontractor"
+        @delete="deleteSubcontractor"
+      />
     </Modal>
   </div>
 </template>
@@ -330,6 +533,8 @@ import VehicleForm from './VehicleForm.vue'
 import ClientForm from './ClientForm.vue'
 import DriverForm from './DriverForm.vue'
 import VoyageDetails from './VoyageDetails.vue'
+import SubcontractorForm from './SubcontractorForm.vue'
+import SubcontractorDetails from './SubcontractorDetails.vue'
 import Modal from './Modal.vue'
 
 export default {
@@ -346,6 +551,8 @@ export default {
     ClientForm,
     DriverForm,
     VoyageDetails,
+    SubcontractorForm,
+    SubcontractorDetails,
     Modal
   },
   data() {
@@ -357,10 +564,15 @@ export default {
       showDriverForm: false,
       showVoyageDetails: false,
       showClientDetails: false,
+      showSubcontractorForm: false,
+      showSubcontractorDetails: false,
       selectedVoyage: null,
       selectedVehicle: null,
       selectedClient: null,
       selectedDriver: null,
+      selectedSubcontractor: null,
+      subcontractorSearchTerm: '',
+      subcontractorStatusFilter: '',
       currentUser: window.Laravel?.user || { name: 'Admin User', role: 'admin' },
       dashboardStats: {
         totalVoyages: 0,
@@ -375,7 +587,8 @@ export default {
       voyages: [],
       vehicles: [],
       clients: [],
-      drivers: []
+      drivers: [],
+      subcontractors: []
     }
   },
   computed: {
@@ -383,6 +596,28 @@ export default {
       // Check both role_name (from appends) and role.name (from relationship)
       const roleName = this.currentUser.role_name || (this.currentUser.role && this.currentUser.role.name)
       return roleName === 'sous_traitant' || roleName === 'driver' || roleName === 'chauffeur'
+    },
+    filteredSubcontractors() {
+      let filtered = this.subcontractors
+
+      // Filter by search term
+      if (this.subcontractorSearchTerm) {
+        const searchTerm = this.subcontractorSearchTerm.toLowerCase()
+        filtered = filtered.filter(subcontractor => 
+          subcontractor.name.toLowerCase().includes(searchTerm) ||
+          subcontractor.email.toLowerCase().includes(searchTerm) ||
+          (subcontractor.company && subcontractor.company.toLowerCase().includes(searchTerm))
+        )
+      }
+
+      // Filter by status
+      if (this.subcontractorStatusFilter) {
+        filtered = filtered.filter(subcontractor => 
+          subcontractor.status === this.subcontractorStatusFilter
+        )
+      }
+
+      return filtered
     }
   },
   methods: {
@@ -403,26 +638,6 @@ export default {
       form.submit()
     },
 
-    // API methods
-    async fetchData(endpoint) {
-      try {
-        const response = await fetch(`${window.Laravel.apiUrl}${endpoint}`, {
-          headers: {
-            'Authorization': `Bearer ${localStorage.getItem('auth_token')}`,
-            'Content-Type': 'application/json',
-            'X-CSRF-TOKEN': window.Laravel.csrfToken
-          }
-        })
-        if (response.ok) {
-          return await response.json()
-        }
-        throw new Error('Failed to fetch data')
-      } catch (error) {
-        console.error('API Error:', error)
-        return null
-      }
-    },
-
     // Voyage methods
     editVoyage(voyage) {
       this.selectedVoyage = voyage
@@ -434,41 +649,31 @@ export default {
       this.showVoyageDetails = true
     },
 
-    async updateVoyageStatus(voyageId, status) {
-      try {
-        const response = await fetch(`${window.Laravel.apiUrl}/voyages/${voyageId}/status`, {
-          method: 'PATCH',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-CSRF-TOKEN': window.Laravel.csrfToken
-          },
-          body: JSON.stringify({ status })
-        })
-
-        if (response.ok) {
-          await this.loadVoyages()
-          // Update the selected voyage if it's currently being viewed
-          if (this.selectedVoyage && this.selectedVoyage.id === voyageId) {
-            const updatedVoyage = this.voyages.find(v => v.id === voyageId)
-            if (updatedVoyage) {
-              this.selectedVoyage = updatedVoyage
-            }
-          }
-        } else {
-          console.error('Failed to update voyage status')
-        }
-      } catch (error) {
-        console.error('Error updating voyage status:', error)
-      }
-    },
-
     async saveVoyage(voyageData) {
       try {
         console.log('App.vue saveVoyage called with:', voyageData)
         
-        // Use test endpoint for voyage creation (no authentication required)
-        const url = this.selectedVoyage 
-          ? `${window.Laravel.apiUrl}/voyages/${this.selectedVoyage.id}`
+        // Check if voyageData already has an ID (meaning it was already created by VoyageCreationStepper)
+        if (voyageData && (voyageData.id || voyageData.id_facture)) {
+          console.log('Voyage already created by stepper, skipping duplicate API call')
+          
+          // Just reload data and update UI without making another API call
+          await this.loadVoyages()
+          await this.loadDashboardStats()
+          
+          // Close the form and reset selection
+          this.showVoyageForm = false
+          this.selectedVoyage = null
+          
+          // Switch to voyages view to show the new voyage
+          this.currentView = 'voyages'
+          
+          return
+        }
+        
+        // If no ID, proceed with API call (shouldn't happen with current implementation)
+        const url = this.selectedVoyage
+          ? `/api/test/voyages/${this.selectedVoyage.id}`
           : '/api/test/voyages'
         
         const method = this.selectedVoyage ? 'PUT' : 'POST'
@@ -478,38 +683,36 @@ export default {
           headers: {
             'Content-Type': 'application/json',
             'Accept': 'application/json',
-            'X-CSRF-TOKEN': window.Laravel.csrfToken,
+            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
             'X-Requested-With': 'XMLHttpRequest'
           },
           body: JSON.stringify(voyageData)
         })
 
-        console.log('Voyage save response status:', response.status)
-        
         if (response.ok) {
           const result = await response.json()
           console.log('Voyage saved successfully:', result)
           
-          // Force reload voyages to show the new voyage in the list
-          console.log('Reloading voyages after creation...')
-          await this.loadVoyages()
-          console.log('Voyages reloaded, new count:', this.voyages.length)
+          // Update local data with Vue reactivity
+          if (voyageData.id) {
+            // Update existing voyage
+            const index = this.voyages.findIndex(v => v.id === voyageData.id)
+            if (index !== -1) {
+              this.$set(this.voyages, index, { ...this.voyages[index], ...result.data || result })
+            }
+          } else {
+            // Add new voyage
+            this.voyages = [...this.voyages, result.data || result]
+          }
           
-          // Reload dashboard stats to reflect the new voyage
+          // Reload dashboard stats
           await this.loadDashboardStats()
           
-          // Close the form and reset selection
           this.showVoyageForm = false
           this.selectedVoyage = null
           
-          // Show success message
           alert('Voyage créé avec succès! Le chauffeur a été notifié.')
-          
-          // Switch to voyages view to show the new voyage
           this.currentView = 'voyages'
-          
-          // Force Vue reactivity update
-          this.$forceUpdate()
         } else {
           const errorText = await response.text()
           console.error('Error saving voyage:', errorText)
@@ -527,518 +730,128 @@ export default {
       }
     },
 
-    // Vehicle methods
-    editVehicle(vehicle) {
-      this.selectedVehicle = vehicle
-      this.showVehicleForm = true
+    // Subcontractor methods
+    getTotalAssignedVoyages() {
+      return this.subcontractors.reduce((total, subcontractor) => {
+        return total + (subcontractor.voyages_count || 0)
+      }, 0)
     },
 
-    async saveVehicle(vehicleData) {
-      try {
-        console.log('Saving vehicle data:', vehicleData)
-        
-        const url = this.selectedVehicle 
-          ? `${window.Laravel.apiUrl}/vehicles/${this.selectedVehicle.id}`
-          : `${window.Laravel.apiUrl}/test/vehicles`
-        
-        const method = this.selectedVehicle ? 'PUT' : 'POST'
-        
-        // Try without authentication first (for testing)
-        const response = await fetch(url, {
-          method,
-          headers: {
-            'Content-Type': 'application/json',
-            'X-CSRF-TOKEN': window.Laravel.csrfToken,
-            'Accept': 'application/json'
-          },
-          body: JSON.stringify(vehicleData)
-        })
+    getInitials(name) {
+      if (!name) return 'N/A'
+      return name.split(' ').map(word => word.charAt(0)).join('').toUpperCase().substring(0, 2)
+    },
 
-        console.log('Response status:', response.status)
-        console.log('Response headers:', response.headers)
-        
-        const responseText = await response.text()
-        console.log('Raw response:', responseText)
-        
-        if (response.ok) {
-          try {
-            const result = JSON.parse(responseText)
-            console.log('Vehicle saved successfully:', result)
-            await this.loadVehicles()
-            this.showVehicleForm = false
-            this.selectedVehicle = null
-            alert('Vehicle saved successfully!')
-          } catch (parseError) {
-            console.error('JSON parse error:', parseError)
-            alert('Vehicle may have been saved, but response parsing failed')
-          }
-        } else {
-          console.error('Error response status:', response.status)
-          console.error('Error response text:', responseText)
-          
-          // Try to parse as JSON, fallback to text
-          let errorMessage = 'Unknown error'
-          let detailedErrors = ''
-          try {
-            const errorData = JSON.parse(responseText)
-            console.log('Parsed error data:', errorData)
-            
-            if (errorData.errors) {
-              // Laravel validation errors
-              detailedErrors = Object.entries(errorData.errors)
-                .map(([field, messages]) => `${field}: ${messages.join(', ')}`)
-                .join('\n')
-              errorMessage = `Validation failed:\n${detailedErrors}`
-            } else {
-              errorMessage = errorData.message || errorData.error || 'API Error'
-            }
-          } catch {
-            errorMessage = responseText.substring(0, 200) + '...'
-          }
-          
-          alert(`Error saving vehicle (${response.status}): ${errorMessage}`)
-        }
-      } catch (error) {
-        console.error('Network error saving vehicle:', error)
-        alert(`Network error saving vehicle: ${error.message}`)
+    getSubcontractorStatusClass(status) {
+      const classes = {
+        'available': 'bg-green-100 text-green-800',
+        'busy': 'bg-blue-100 text-blue-800',
+        'on_leave': 'bg-yellow-100 text-yellow-800',
+        'inactive': 'bg-gray-100 text-gray-800'
       }
+      return classes[status] || 'bg-gray-100 text-gray-800'
     },
 
-    // Client methods
-    editClient(client) {
-      this.selectedClient = client
-      this.showClientForm = true
-    },
-
-    viewClient(client) {
-      this.selectedClient = client
-      this.showClientDetails = true
-    },
-
-    async deleteClient(client) {
-      try {
-        console.log('Deleting client:', client.id)
-        
-        const response = await fetch(`${window.Laravel.apiUrl}/test/clients/${client.id}`, {
-          method: 'DELETE',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-CSRF-TOKEN': window.Laravel.csrfToken,
-            'Accept': 'application/json'
-          }
-        })
-
-        console.log('Delete response status:', response.status)
-        
-        const responseText = await response.text()
-        console.log('Delete response:', responseText)
-        
-        if (response.ok) {
-          // Remove client from local array
-          this.clients = this.clients.filter(c => c.id !== client.id)
-          
-          // Close client details modal if it's open for this client
-          if (this.selectedClient && this.selectedClient.id === client.id) {
-            this.showClientDetails = false
-            this.selectedClient = null
-          }
-          
-          alert(`Client "${client.name}" a été supprimé avec succès.`)
-          
-          // Reload clients to ensure consistency
-          await this.loadClients()
-        } else {
-          console.error('Error deleting client:', responseText)
-          
-          let errorMessage = 'Erreur inconnue'
-          try {
-            const errorData = JSON.parse(responseText)
-            errorMessage = errorData.message || errorData.error || 'Erreur lors de la suppression'
-          } catch {
-            errorMessage = 'Erreur lors de la suppression du client'
-          }
-          
-          alert(`Erreur lors de la suppression du client: ${errorMessage}`)
-        }
-      } catch (error) {
-        console.error('Network error deleting client:', error)
-        alert(`Erreur réseau lors de la suppression: ${error.message}`)
+    getSubcontractorStatusText(status) {
+      const texts = {
+        'available': 'Disponible',
+        'busy': 'Occupé',
+        'on_leave': 'En congé',
+        'inactive': 'Inactif'
       }
+      return texts[status] || status
     },
 
-    async saveClient(clientData) {
+    viewSubcontractor(subcontractor) {
+      this.selectedSubcontractor = subcontractor
+      this.showSubcontractorDetails = true
+    },
+
+    editSubcontractor(subcontractor) {
+      this.selectedSubcontractor = subcontractor
+      this.showSubcontractorForm = true
+    },
+
+    async saveSubcontractor(subcontractorData) {
       try {
-        console.log('Saving client data:', clientData)
+        const url = subcontractorData.id
+          ? `/api/test/subcontractors/${subcontractorData.id}`
+          : '/api/test/subcontractors'
         
-        const url = this.selectedClient 
-          ? `${window.Laravel.apiUrl}/clients/${this.selectedClient.id}`
-          : `${window.Laravel.apiUrl}/test/clients`
-        
-        const method = this.selectedClient ? 'PUT' : 'POST'
+        const method = subcontractorData.id ? 'PUT' : 'POST'
         
         const response = await fetch(url, {
           method,
-          headers: {
-            'Content-Type': 'application/json',
-            'X-CSRF-TOKEN': window.Laravel.csrfToken,
-            'Accept': 'application/json'
-          },
-          body: JSON.stringify(clientData)
-        })
-
-        console.log('Response status:', response.status)
-        
-        const responseText = await response.text()
-        console.log('Raw response:', responseText)
-        
-        if (response.ok) {
-          try {
-            const result = JSON.parse(responseText)
-            console.log('Client saved successfully:', result)
-            await this.loadClients()
-            this.showClientForm = false
-            this.selectedClient = null
-            alert('Client saved successfully!')
-          } catch (parseError) {
-            console.error('JSON parse error:', parseError)
-            alert('Client may have been saved, but response parsing failed')
-          }
-        } else {
-          console.error('Error response status:', response.status)
-          console.error('Error response text:', responseText)
-          
-          let errorMessage = 'Unknown error'
-          let detailedErrors = ''
-          try {
-            const errorData = JSON.parse(responseText)
-            console.log('Parsed error data:', errorData)
-            
-            if (errorData.errors) {
-              detailedErrors = Object.entries(errorData.errors)
-                .map(([field, messages]) => `${field}: ${messages.join(', ')}`)
-                .join('\n')
-              errorMessage = `Validation failed:\n${detailedErrors}`
-            } else {
-              errorMessage = errorData.message || errorData.error || 'API Error'
-            }
-          } catch {
-            errorMessage = responseText.substring(0, 200) + '...'
-          }
-          
-          alert(`Error saving client (${response.status}): ${errorMessage}`)
-        }
-      } catch (error) {
-        console.error('Network error saving client:', error)
-        alert(`Network error saving client: ${error.message}`)
-      }
-    },
-
-    // Driver methods
-    editDriver(driver) {
-      this.selectedDriver = driver
-      this.showDriverForm = true
-    },
-
-    viewDriver(driver) {
-      // TODO: Implement driver details view
-      console.log('View driver:', driver)
-      alert(`Viewing driver: ${driver.name}`)
-    },
-
-    async deleteDriver(driver) {
-      try {
-        console.log('Deleting driver:', driver.id)
-        
-        const response = await fetch(`${window.Laravel.apiUrl}/test/drivers/${driver.id}`, {
-          method: 'DELETE',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-CSRF-TOKEN': window.Laravel.csrfToken,
-            'Accept': 'application/json'
-          }
-        })
-
-        console.log('Delete response status:', response.status)
-        
-        const responseText = await response.text()
-        console.log('Delete response:', responseText)
-        
-        if (response.ok) {
-          // Remove driver from local array
-          this.drivers = this.drivers.filter(d => d.id !== driver.id)
-          alert(`Chauffeur "${driver.name}" a été supprimé avec succès.`)
-          
-          // Reload drivers to ensure consistency
-          await this.loadDrivers()
-        } else {
-          console.error('Error deleting driver:', responseText)
-          
-          let errorMessage = 'Erreur inconnue'
-          try {
-            const errorData = JSON.parse(responseText)
-            errorMessage = errorData.message || errorData.error || 'Erreur lors de la suppression'
-          } catch {
-            errorMessage = 'Erreur lors de la suppression du chauffeur'
-          }
-          
-          alert(`Erreur lors de la suppression du chauffeur: ${errorMessage}`)
-        }
-      } catch (error) {
-        console.error('Network error deleting driver:', error)
-        alert(`Erreur réseau lors de la suppression: ${error.message}`)
-      }
-    },
-
-    assignVoyageToDriver(driver) {
-      // TODO: Implement voyage assignment
-      console.log('Assign voyage to driver:', driver)
-      alert(`Assigner un voyage à: ${driver.name}`)
-    },
-
-    updateDriverStatus(driver) {
-      // TODO: Implement status update
-      console.log('Update driver status:', driver)
-      alert(`Mettre à jour le statut de: ${driver.name}`)
-    },
-
-    viewDriverPerformance(driver) {
-      // TODO: Implement performance view
-      console.log('View driver performance:', driver)
-      alert(`Voir les performances de: ${driver.name}`)
-    },
-
-    viewDriverSchedule(driver) {
-      // TODO: Implement schedule view
-      console.log('View driver schedule:', driver)
-      alert(`Voir le planning de: ${driver.name}`)
-    },
-
-    sendMessageToDriver(driver) {
-      // TODO: Implement messaging
-      console.log('Send message to driver:', driver)
-      alert(`Envoyer un message à: ${driver.name}`)
-    },
-
-    duplicateDriver(driver) {
-      // TODO: Implement driver duplication
-      console.log('Duplicate driver:', driver)
-      alert(`Dupliquer le chauffeur: ${driver.name}`)
-    },
-
-    async saveDriver(driverData) {
-      try {
-        console.log('Saving driver data:', driverData)
-        
-        const url = this.selectedDriver 
-          ? `${window.Laravel.apiUrl}/users/${this.selectedDriver.id}`
-          : `${window.Laravel.apiUrl}/test/drivers`
-        
-        const method = this.selectedDriver ? 'PUT' : 'POST'
-        
-        const response = await fetch(url, {
-          method,
-          headers: {
-            'Content-Type': 'application/json',
-            'X-CSRF-TOKEN': window.Laravel.csrfToken,
-            'Accept': 'application/json'
-          },
-          body: JSON.stringify(driverData)
-        })
-
-        console.log('Response status:', response.status)
-        
-        const responseText = await response.text()
-        console.log('Raw response:', responseText)
-        
-        if (response.ok) {
-          try {
-            const result = JSON.parse(responseText)
-            console.log('Driver saved successfully:', result)
-            await this.loadDrivers()
-            this.showDriverForm = false
-            this.selectedDriver = null
-            alert('Driver saved successfully!')
-          } catch (parseError) {
-            console.error('JSON parse error:', parseError)
-            alert('Driver may have been saved, but response parsing failed')
-          }
-        } else {
-          console.error('Error response status:', response.status)
-          console.error('Error response text:', responseText)
-          
-          let errorMessage = 'Unknown error'
-          let detailedErrors = ''
-          try {
-            const errorData = JSON.parse(responseText)
-            console.log('Parsed error data:', errorData)
-            
-            if (errorData.errors) {
-              detailedErrors = Object.entries(errorData.errors)
-                .map(([field, messages]) => `${field}: ${messages.join(', ')}`)
-                .join('\n')
-              errorMessage = `Validation failed:\n${detailedErrors}`
-            } else {
-              errorMessage = errorData.message || errorData.error || 'API Error'
-            }
-          } catch {
-            errorMessage = responseText.substring(0, 200) + '...'
-          }
-          
-          alert(`Error saving driver (${response.status}): ${errorMessage}`)
-        }
-      } catch (error) {
-        console.error('Network error saving driver:', error)
-        alert(`Network error saving driver: ${error.message}`)
-      }
-    },
-
-    // Data loading methods
-    async loadVoyages() {
-      // Try test endpoint first, then regular endpoint
-      try {
-        const response = await fetch('/api/test/voyages', {
           headers: {
             'Content-Type': 'application/json',
             'Accept': 'application/json',
+            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
             'X-Requested-With': 'XMLHttpRequest'
-          }
+          },
+          body: JSON.stringify(subcontractorData)
         })
-        
+
         if (response.ok) {
-          const data = await response.json()
-          this.voyages = data.data || []
-          console.log('Loaded voyages:', this.voyages.length)
+          const result = await response.json()
+          console.log('Subcontractor saved successfully:', result)
+          
+          // Update local data with Vue reactivity
+          if (subcontractorData.id) {
+            // Update existing subcontractor
+            const index = this.subcontractors.findIndex(s => s.id === subcontractorData.id)
+            if (index !== -1) {
+              this.$set(this.subcontractors, index, { ...this.subcontractors[index], ...result.data || result })
+            }
+          } else {
+            // Add new subcontractor
+            this.subcontractors = [...this.subcontractors, result.data || result]
+          }
+          
+          this.showSubcontractorForm = false
+          this.selectedSubcontractor = null
+          
+          alert(`Sous-traitant ${subcontractorData.id ? 'modifié' : 'créé'} avec succès!`)
         } else {
-          console.error('Failed to load voyages:', response.status)
-          // Fallback to authenticated endpoint
-          const data = await this.fetchData('/voyages')
-          if (data) {
-            this.voyages = data.data || []
+          const errorText = await response.text()
+          console.error('Error saving subcontractor:', errorText)
+          
+          try {
+            const error = JSON.parse(errorText)
+            alert('Erreur lors de l\'enregistrement: ' + (error.message || 'Erreur inconnue'))
+          } catch (parseError) {
+            alert('Erreur lors de l\'enregistrement. Veuillez réessayer.')
           }
         }
       } catch (error) {
-        console.error('Error loading voyages:', error)
-        // Fallback to authenticated endpoint
-        const data = await this.fetchData('/voyages')
-        if (data) {
-          this.voyages = data.data || []
-        }
+        console.error('Network error saving subcontractor:', error)
+        alert('Erreur de connexion: ' + error.message + '. Veuillez réessayer.')
       }
     },
 
-    async loadVehicles() {
-      // Try both endpoints - test and regular
-      let data = await this.fetchData('/test/vehicles')
-      if (!data) {
-        data = await this.fetchData('/vehicles')
-      }
-      if (data) {
-        this.vehicles = data.data || []
-      }
-    },
-
-    async loadClients() {
-      // Try both endpoints - test and regular
-      let data = await this.fetchData('/test/clients')
-      if (!data) {
-        data = await this.fetchData('/clients')
-      }
-      if (data) {
-        this.clients = data.data || []
-      }
-    },
-
-    async loadDrivers() {
-      // Try test endpoint first, then regular endpoint
-      let data = await this.fetchData('/test/drivers')
-      if (!data) {
-        data = await this.fetchData('/users?role=driver')
-      }
-      if (data) {
-        this.drivers = data.data || []
-      }
-    },
-
-    async loadDashboardStats() {
-      // Load stats from test endpoints to get real data
-      try {
-        const [voyagesResponse, vehiclesResponse, clientsResponse, driversResponse] = await Promise.all([
-          fetch('/api/test/voyages', {
+    async deleteSubcontractor(subcontractor) {
+      if (confirm(`Êtes-vous sûr de vouloir supprimer le sous-traitant "${subcontractor.name}" ?`)) {
+        try {
+          const response = await fetch(`/api/test/subcontractors/${subcontractor.id}`, {
+            method: 'DELETE',
             headers: {
               'Content-Type': 'application/json',
-              'Accept': 'application/json',
-              'X-Requested-With': 'XMLHttpRequest'
-            }
-          }),
-          fetch('/api/test/vehicles', {
-            headers: {
-              'Content-Type': 'application/json',
-              'Accept': 'application/json',
-              'X-Requested-With': 'XMLHttpRequest'
-            }
-          }),
-          fetch('/api/test/clients', {
-            headers: {
-              'Content-Type': 'application/json',
-              'Accept': 'application/json',
-              'X-Requested-With': 'XMLHttpRequest'
-            }
-          }),
-          fetch('/api/test/drivers', {
-            headers: {
-              'Content-Type': 'application/json',
-              'Accept': 'application/json',
-              'X-Requested-With': 'XMLHttpRequest'
+              'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
             }
           })
-        ])
 
-        const voyagesData = voyagesResponse.ok ? await voyagesResponse.json() : { data: [] }
-        const vehiclesData = vehiclesResponse.ok ? await vehiclesResponse.json() : { data: [] }
-        const clientsData = clientsResponse.ok ? await clientsResponse.json() : { data: [] }
-        const driversData = driversResponse.ok ? await driversResponse.json() : { data: [] }
-
-        const voyages = voyagesData.data || []
-        const vehicles = vehiclesData.data || []
-        const clients = clientsData.data || []
-        const drivers = driversData.data || []
-
-        this.dashboardStats = {
-          totalVoyages: voyages.length,
-          activeVoyages: voyages.filter(v => !['complet', 'cancelled'].includes(v.status)).length,
-          completedVoyages: voyages.filter(v => v.status === 'complet').length,
-          totalVehicles: vehicles.length,
-          totalDrivers: drivers.length,
-          totalClients: clients.length,
-          revenue: voyages.reduce((sum, v) => sum + (parseFloat(v.montant_vente) || 0), 0),
-          pendingPayments: voyages.filter(v => !v.date_paiement).length
-        }
-
-        console.log('Dashboard stats loaded:', this.dashboardStats)
-      } catch (error) {
-        console.error('Error loading dashboard stats:', error)
-        // Set default values if there's an error
-        this.dashboardStats = {
-          totalVoyages: 0,
-          activeVoyages: 0,
-          completedVoyages: 0,
-          totalVehicles: 0,
-          totalDrivers: 0,
-          totalClients: 0,
-          revenue: 0,
-          pendingPayments: 0
+          if (response.ok) {
+            this.subcontractors = this.subcontractors.filter(s => s.id !== subcontractor.id)
+            this.showSubcontractorDetails = false
+            this.selectedSubcontractor = null
+            alert(`Sous-traitant "${subcontractor.name}" supprimé avec succès.`)
+          } else {
+            alert('Erreur lors de la suppression du sous-traitant.')
+          }
+        } catch (error) {
+          console.error('Error deleting subcontractor:', error)
+          alert('Erreur de connexion lors de la suppression.')
         }
       }
-    },
-
-    async loadInitialData() {
-      await Promise.all([
-        this.loadVoyages(),
-        this.loadVehicles(),
-        this.loadClients(),
-        this.loadDrivers(),
-        this.loadDashboardStats()
-      ])
     },
 
     // Helper methods for client details
@@ -1063,10 +876,403 @@ export default {
         'prospect': 'Prospect'
       }
       return texts[status] || status
-    }
+    },
+
+    // Data loading methods
+    async loadVoyages() {
+      try {
+        const response = await fetch('/api/test/voyages', {
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest'
+          }
+        })
+        
+        if (response.ok) {
+          const data = await response.json()
+          this.voyages = data.data || []
+          console.log('Loaded voyages:', this.voyages.length)
+        }
+      } catch (error) {
+        console.error('Error loading voyages:', error)
+      }
+    },
+
+    async loadDashboardStats() {
+      try {
+        const [voyagesResponse, vehiclesResponse, clientsResponse, driversResponse] = await Promise.all([
+          fetch('/api/test/voyages'),
+          fetch('/api/test/vehicles'),
+          fetch('/api/test/clients'),
+          fetch('/api/test/drivers')
+        ])
+
+        const voyagesData = voyagesResponse.ok ? await voyagesResponse.json() : { data: [] }
+        const vehiclesData = vehiclesResponse.ok ? await vehiclesResponse.json() : { data: [] }
+        const clientsData = clientsResponse.ok ? await clientsResponse.json() : { data: [] }
+        const driversData = driversResponse.ok ? await driversResponse.json() : { data: [] }
+
+        const voyages = voyagesData.data || []
+        const vehicles = vehiclesData.data || []
+        const clients = clientsData.data || []
+        const drivers = driversData.data || []
+
+        this.dashboardStats = {
+          totalVoyages: voyages.length,
+          activeVoyages: voyages.filter(v => !['complet', 'cancelled'].includes(v.status)).length,
+          completedVoyages: voyages.filter(v => v.status === 'complet').length,
+          totalVehicles: vehicles.length,
+          totalDrivers: drivers.length,
+          totalClients: clients.length,
+          revenue: voyages.reduce((sum, v) => sum + (parseFloat(v.montant_vente) || 0), 0),
+          pendingPayments: voyages.filter(v => !v.date_paiement).length
+        }
+
+        // Store data for other components
+        this.voyages = voyages
+        this.vehicles = vehicles
+        this.clients = clients
+        this.drivers = drivers
+
+        console.log('Dashboard stats loaded:', this.dashboardStats)
+      } catch (error) {
+        console.error('Error loading dashboard stats:', error)
+      }
+    },
+
+    async loadSubcontractors() {
+      try {
+        const response = await fetch('/api/test/subcontractors', {
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest'
+          }
+        })
+        
+        if (response.ok) {
+          const data = await response.json()
+          this.subcontractors = data.data || []
+          console.log('Loaded subcontractors:', this.subcontractors.length)
+        } else {
+          console.error('Error loading subcontractors:', response.status)
+          this.subcontractors = []
+        }
+      } catch (error) {
+        console.error('Error loading subcontractors:', error)
+        this.subcontractors = []
+      }
+    },
+
+    async loadInitialData() {
+      await this.loadDashboardStats()
+      await this.loadSubcontractors()
+    },
+
+    // Vehicle methods
+    editVehicle(vehicle) {
+      this.selectedVehicle = vehicle
+      this.showVehicleForm = true
+    },
+    
+    async deleteVehicle(vehicle) {
+      if (confirm(`Êtes-vous sûr de vouloir supprimer le véhicule "${vehicle.name || vehicle.matricule}" ?`)) {
+        try {
+          const response = await fetch(`/api/test/vehicles/${vehicle.id}`, {
+            method: 'DELETE',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
+            }
+          })
+
+          if (response.ok) {
+            this.vehicles = this.vehicles.filter(v => v.id !== vehicle.id)
+            await this.loadDashboardStats()
+            alert(`Véhicule "${vehicle.name || vehicle.matricule}" supprimé avec succès.`)
+          } else {
+            alert('Erreur lors de la suppression du véhicule.')
+          }
+        } catch (error) {
+          console.error('Error deleting vehicle:', error)
+          alert('Erreur de connexion lors de la suppression.')
+        }
+      }
+    },
+
+    // Client methods
+    editClient(client) {
+      this.selectedClient = client
+      this.showClientForm = true
+    },
+    
+    viewClient(client) {
+      this.selectedClient = client
+      this.showClientDetails = true
+    },
+    
+    async deleteClient(client) {
+      if (confirm(`Êtes-vous sûr de vouloir supprimer le client "${client.name}" ?`)) {
+        try {
+          const response = await fetch(`/api/test/clients/${client.id}`, {
+            method: 'DELETE',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
+            }
+          })
+
+          if (response.ok) {
+            this.clients = this.clients.filter(c => c.id !== client.id)
+            await this.loadDashboardStats()
+            alert(`Client "${client.name}" supprimé avec succès.`)
+          } else {
+            alert('Erreur lors de la suppression du client.')
+          }
+        } catch (error) {
+          console.error('Error deleting client:', error)
+          alert('Erreur de connexion lors de la suppression.')
+        }
+      }
+    },
+
+    // Driver methods
+    editDriver(driver) {
+      this.selectedDriver = driver
+      this.showDriverForm = true
+    },
+    
+    viewDriver(driver) {
+      // For now, just show an alert with driver info
+      // Later this could open a detailed driver modal
+      alert(`Détails du chauffeur:\nNom: ${driver.name}\nEmail: ${driver.email}\nStatut: ${driver.status}`)
+    },
+    
+    async deleteDriver(driver) {
+      if (confirm(`Êtes-vous sûr de vouloir supprimer le chauffeur "${driver.name}" ?`)) {
+        try {
+          const response = await fetch(`/api/test/drivers/${driver.id}`, {
+            method: 'DELETE',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
+            }
+          })
+
+          if (response.ok) {
+            this.drivers = this.drivers.filter(d => d.id !== driver.id)
+            await this.loadDashboardStats()
+            alert(`Chauffeur "${driver.name}" supprimé avec succès.`)
+          } else {
+            alert('Erreur lors de la suppression du chauffeur.')
+          }
+        } catch (error) {
+          console.error('Error deleting driver:', error)
+          alert('Erreur de connexion lors de la suppression.')
+        }
+      }
+    },
+    assignVoyageToDriver() { console.log('Assign voyage to driver') },
+    updateDriverStatus() { console.log('Update driver status') },
+    viewDriverPerformance() { console.log('View driver performance') },
+    viewDriverSchedule() { console.log('View driver schedule') },
+    sendMessageToDriver() { console.log('Send message to driver') },
+    duplicateDriver() { console.log('Duplicate driver') },
+    assignVoyage() { console.log('Assign voyage') },
+    validateAttribution() { console.log('Validate attribution') },
+    validateDecrochage() { console.log('Validate decrochage') },
+    validateCMR() { console.log('Validate CMR') },
+    duplicateVoyage() { console.log('Duplicate voyage') },
+    deleteVoyage() { console.log('Delete voyage') },
+    async saveVehicle(vehicleData) {
+      try {
+        const url = vehicleData.id
+          ? `/api/test/vehicles/${vehicleData.id}`
+          : '/api/test/vehicles'
+        
+        const method = vehicleData.id ? 'PUT' : 'POST'
+        
+        const response = await fetch(url, {
+          method,
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
+            'X-Requested-With': 'XMLHttpRequest'
+          },
+          body: JSON.stringify(vehicleData)
+        })
+
+        if (response.ok) {
+          const result = await response.json()
+          console.log('Vehicle saved successfully:', result)
+          
+          // Update local data with Vue reactivity
+          if (vehicleData.id) {
+            // Update existing vehicle
+            const index = this.vehicles.findIndex(v => v.id === vehicleData.id)
+            if (index !== -1) {
+              this.$set(this.vehicles, index, { ...this.vehicles[index], ...result.data || result })
+            }
+          } else {
+            // Add new vehicle
+            this.vehicles = [...this.vehicles, result.data || result]
+          }
+          
+          this.showVehicleForm = false
+          this.selectedVehicle = null
+          
+          alert(`Véhicule ${vehicleData.id ? 'modifié' : 'créé'} avec succès!`)
+          
+          // Reload dashboard stats
+          await this.loadDashboardStats()
+        } else {
+          const errorText = await response.text()
+          console.error('Error saving vehicle:', errorText)
+          
+          try {
+            const error = JSON.parse(errorText)
+            alert('Erreur lors de l\'enregistrement: ' + (error.message || 'Erreur inconnue'))
+          } catch (parseError) {
+            alert('Erreur lors de l\'enregistrement. Veuillez réessayer.')
+          }
+        }
+      } catch (error) {
+        console.error('Network error saving vehicle:', error)
+        alert('Erreur de connexion: ' + error.message + '. Veuillez réessayer.')
+      }
+    },
+
+    async saveClient(clientData) {
+      try {
+        const url = clientData.id
+          ? `/api/test/clients/${clientData.id}`
+          : '/api/test/clients'
+        
+        const method = clientData.id ? 'PUT' : 'POST'
+        
+        const response = await fetch(url, {
+          method,
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
+            'X-Requested-With': 'XMLHttpRequest'
+          },
+          body: JSON.stringify(clientData)
+        })
+
+        if (response.ok) {
+          const result = await response.json()
+          console.log('Client saved successfully:', result)
+          
+          // Update local data with Vue reactivity
+          if (clientData.id) {
+            // Update existing client
+            const index = this.clients.findIndex(c => c.id === clientData.id)
+            if (index !== -1) {
+              this.$set(this.clients, index, { ...this.clients[index], ...result.data || result })
+            }
+          } else {
+            // Add new client
+            this.clients = [...this.clients, result.data || result]
+          }
+          
+          this.showClientForm = false
+          this.selectedClient = null
+          
+          alert(`Client ${clientData.id ? 'modifié' : 'créé'} avec succès!`)
+          
+          // Reload dashboard stats
+          await this.loadDashboardStats()
+        } else {
+          const errorText = await response.text()
+          console.error('Error saving client:', errorText)
+          
+          try {
+            const error = JSON.parse(errorText)
+            alert('Erreur lors de l\'enregistrement: ' + (error.message || 'Erreur inconnue'))
+          } catch (parseError) {
+            alert('Erreur lors de l\'enregistrement. Veuillez réessayer.')
+          }
+        }
+      } catch (error) {
+        console.error('Network error saving client:', error)
+        alert('Erreur de connexion: ' + error.message + '. Veuillez réessayer.')
+      }
+    },
+
+    async saveDriver(driverData) {
+      try {
+        console.log('Saving driver with data:', driverData)
+        
+        const url = driverData.id
+          ? `/api/test/drivers/${driverData.id}`
+          : '/api/test/drivers'
+        
+        const method = driverData.id ? 'PUT' : 'POST'
+        
+        const response = await fetch(url, {
+          method,
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
+            'X-Requested-With': 'XMLHttpRequest'
+          },
+          body: JSON.stringify(driverData)
+        })
+
+        if (response.ok) {
+          const result = await response.json()
+          console.log('Driver saved successfully:', result)
+          
+          // Update local data with Vue reactivity
+          if (driverData.id) {
+            // Update existing driver
+            const index = this.drivers.findIndex(d => d.id === driverData.id)
+            if (index !== -1) {
+              this.$set(this.drivers, index, { ...this.drivers[index], ...result.data || result })
+            }
+          } else {
+            // Add new driver
+            this.drivers = [...this.drivers, result.data || result]
+          }
+          
+          this.showDriverForm = false
+          this.selectedDriver = null
+          
+          alert(`Chauffeur ${driverData.id ? 'modifié' : 'créé'} avec succès!`)
+          
+          // Reload dashboard stats
+          await this.loadDashboardStats()
+        } else {
+          const errorText = await response.text()
+          console.error('Error saving driver:', errorText)
+          
+          try {
+            const error = JSON.parse(errorText)
+            if (error.errors) {
+              // Show validation errors
+              const errorMessages = Object.values(error.errors).flat().join('\n')
+              alert('Erreurs de validation:\n' + errorMessages)
+            } else {
+              alert('Erreur lors de l\'enregistrement: ' + (error.message || 'Erreur inconnue'))
+            }
+          } catch (parseError) {
+            alert('Erreur lors de l\'enregistrement. Veuillez réessayer.')
+          }
+        }
+      } catch (error) {
+        console.error('Network error saving driver:', error)
+        alert('Erreur de connexion: ' + error.message + '. Veuillez réessayer.')
+      }
+    },
+
+    updateVoyageStatus() { console.log('Update voyage status') }
   },
   async mounted() {
-    // Debug: Log current user data to understand role detection
     console.log('Current user data:', this.currentUser)
     console.log('User role:', this.currentUser.role)
     console.log('User role_name:', this.currentUser.role_name)

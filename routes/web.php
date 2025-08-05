@@ -21,10 +21,7 @@ Route::get('/demo', function () {
     return view('spa');
 })->name('demo');
 
-// Add login routes
-Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');
-Route::post('/login', [LoginController::class, 'login']);
-Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
+// Login routes are defined in auth.php
 
 Route::post('/voyages/test', [\App\Http\Controllers\VoyageController::class, 'store']);
 

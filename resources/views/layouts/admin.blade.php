@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Admin Dashboard')</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <script src="//unpkg.com/alpinejs" defer></script>
@@ -75,6 +76,13 @@
                           <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-6a2 2 0 012-2h6m-3 8h3l4-8H9m0 0L7 9m2 8a2 2 0 100-4 2 2 0 000 4z" />
                         </svg>
                         <span class="text-lg font-semibold">Vehicles</span>
+                    </a>
+                    <a href="{{ route('subcontractors.index') }}" class="flex items-center gap-4 py-3 px-5 rounded-lg {{ request()->routeIs('subcontractors.*') ? 'bg-blue-700 shadow-lg hover:bg-blue-800' : 'hover:bg-blue-600' }} transition">
+                        <!-- SVG Building Icon -->
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+                        </svg>
+                        <span class="text-lg font-semibold">Sous-traitants</span>
                     </a>
                 </nav>
                 <div class="text-center text-blue-300 text-sm select-none">

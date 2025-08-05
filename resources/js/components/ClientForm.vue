@@ -53,19 +53,6 @@
         </div>
 
         <div>
-          <label for="email" class="block text-sm font-medium text-gray-700">Email Address *</label>
-          <input 
-            type="email" 
-            id="email" 
-            v-model="formData.email" 
-            required
-            class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-purple-500 focus:ring-purple-500 sm:text-sm"
-            placeholder="e.g., john@example.com"
-          >
-          <p v-if="errors.email" class="mt-1 text-sm text-red-600">{{ errors.email }}</p>
-        </div>
-
-        <div>
           <label for="phone" class="block text-sm font-medium text-gray-700">Phone Number *</label>
           <input 
             type="tel" 
@@ -243,82 +230,6 @@
         </div>
       </div>
 
-      <!-- Vehicle Information -->
-      <div class="border-t border-gray-200 pt-6">
-        <h4 class="text-md font-medium text-gray-900 mb-4">Véhicules du Client</h4>
-        <p class="text-sm text-gray-600 mb-4">Indiquez les types de véhicules que possède ce client</p>
-        
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div class="space-y-4">
-            <div class="flex items-start">
-              <div class="flex items-center h-5">
-                <input 
-                  id="has_truck" 
-                  type="checkbox" 
-                  v-model="formData.has_truck"
-                  class="focus:ring-purple-500 h-4 w-4 text-purple-600 border-gray-300 rounded"
-                >
-              </div>
-              <div class="ml-3 text-sm">
-                <label for="has_truck" class="font-medium text-gray-700">Possède un Tracteur</label>
-                <p class="text-gray-500">Le client dispose de tracteurs routiers</p>
-              </div>
-            </div>
-
-            <div class="flex items-start">
-              <div class="flex items-center h-5">
-                <input 
-                  id="has_van" 
-                  type="checkbox" 
-                  v-model="formData.has_van"
-                  class="focus:ring-purple-500 h-4 w-4 text-purple-600 border-gray-300 rounded"
-                >
-              </div>
-              <div class="ml-3 text-sm">
-                <label for="has_van" class="font-medium text-gray-700">Possède un Van/Fourgon</label>
-                <p class="text-gray-500">Le client dispose de vans ou fourgons</p>
-              </div>
-            </div>
-          </div>
-
-          <div class="space-y-4">
-            <div v-if="formData.has_truck">
-              <label for="truck_count" class="block text-sm font-medium text-gray-700">Nombre de Tracteurs</label>
-              <input 
-                type="number" 
-                id="truck_count" 
-                v-model="formData.truck_count" 
-                min="0"
-                class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-purple-500 focus:ring-purple-500 sm:text-sm"
-                placeholder="ex: 3"
-              >
-            </div>
-
-            <div v-if="formData.has_van">
-              <label for="van_count" class="block text-sm font-medium text-gray-700">Nombre de Vans/Fourgons</label>
-              <input 
-                type="number" 
-                id="van_count" 
-                v-model="formData.van_count" 
-                min="0"
-                class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-purple-500 focus:ring-purple-500 sm:text-sm"
-                placeholder="ex: 5"
-              >
-            </div>
-          </div>
-        </div>
-
-        <div class="mt-4">
-          <label for="vehicle_notes" class="block text-sm font-medium text-gray-700">Notes sur les Véhicules</label>
-          <textarea 
-            id="vehicle_notes" 
-            v-model="formData.vehicle_notes" 
-            rows="3"
-            class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-purple-500 focus:ring-purple-500 sm:text-sm"
-            placeholder="Informations supplémentaires sur les véhicules du client (marques, modèles, spécificités...)"
-          ></textarea>
-        </div>
-      </div>
 
       <!-- Contact Preferences -->
       <div class="border-t border-gray-200 pt-6">
@@ -332,7 +243,6 @@
               class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-purple-500 focus:ring-purple-500 sm:text-sm"
             >
               <option value="">Select Method</option>
-              <option value="email">Email</option>
               <option value="phone">Phone</option>
               <option value="sms">SMS</option>
               <option value="mail">Mail</option>
@@ -374,6 +284,66 @@
         </div>
       </div>
 
+      <!-- Vehicle Information -->
+      <div class="border-t border-gray-200 pt-6">
+        <div class="flex items-center justify-between mb-4">
+          <h4 class="text-md font-medium text-gray-900">Véhicules du Client</h4>
+          <button 
+            type="button" 
+            @click="showVehicleModal = true"
+            class="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500"
+          >
+            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+            </svg>
+            Ajouter Véhicule
+          </button>
+        </div>
+        
+        <div v-if="vehicles.length === 0" class="text-center py-8 text-gray-500">
+          <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+          </svg>
+          <p class="mt-2">Aucun véhicule ajouté</p>
+          <p class="text-sm">Cliquez sur "Ajouter Véhicule" pour commencer</p>
+        </div>
+        
+        <div v-else class="space-y-4">
+          <div 
+            v-for="(vehicle, index) in vehicles" 
+            :key="index"
+            class="border border-gray-200 rounded-lg p-4 bg-gray-50"
+          >
+            <div class="flex items-center justify-between">
+              <div class="flex-1">
+                <h5 class="font-medium text-gray-900">{{ vehicle.name }}</h5>
+                <div class="mt-1 text-sm text-gray-600">
+                  <span class="inline-block mr-4">Type: {{ getTypeLabel(vehicle.type) }}</span>
+                  <span v-if="vehicle.brand" class="inline-block mr-4">Marque: {{ vehicle.brand }}</span>
+                  <span v-if="vehicle.model" class="inline-block mr-4">Modèle: {{ vehicle.model }}</span>
+                  <span v-if="vehicle.year" class="inline-block mr-4">Année: {{ vehicle.year }}</span>
+                </div>
+                <div v-if="vehicle.license_plate" class="mt-1 text-sm text-gray-600">
+                  Plaque: {{ vehicle.license_plate }}
+                </div>
+                <div v-if="vehicle.capacity" class="mt-1 text-sm text-gray-600">
+                  Capacité: {{ vehicle.capacity }} tonnes
+                </div>
+              </div>
+              <button 
+                type="button" 
+                @click="removeVehicle(index)"
+                class="ml-4 text-red-600 hover:text-red-800"
+              >
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- Additional Information -->
       <div class="border-t border-gray-200 pt-6">
         <div>
@@ -410,6 +380,149 @@
         </button>
       </div>
     </form>
+
+    <!-- Vehicle Modal -->
+    <div v-if="showVehicleModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
+      <div class="relative top-20 mx-auto p-5 border w-11/12 md:w-3/4 lg:w-1/2 shadow-lg rounded-md bg-white">
+        <div class="mt-3">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-medium text-gray-900">Ajouter un Véhicule</h3>
+            <button type="button" @click="closeVehicleModal" class="text-gray-400 hover:text-gray-600">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+              </svg>
+            </button>
+          </div>
+          
+          <form @submit.prevent="addVehicle" class="space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label for="vehicle_name" class="block text-sm font-medium text-gray-700">Nom du Véhicule *</label>
+                <input 
+                  type="text" 
+                  id="vehicle_name" 
+                  v-model="currentVehicle.name" 
+                  required
+                  class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                >
+              </div>
+              
+              <div>
+                <label for="vehicle_type" class="block text-sm font-medium text-gray-700">Type *</label>
+                <select 
+                  id="vehicle_type" 
+                  v-model="currentVehicle.type" 
+                  required
+                  class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                >
+                  <option value="">Sélectionner un type</option>
+                  <option value="truck">Camion</option>
+                  <option value="van">Fourgon</option>
+                  <option value="trailer">Remorque</option>
+                  <option value="semi_trailer">Semi-remorque</option>
+                  <option value="other">Autre</option>
+                </select>
+              </div>
+              
+              <div>
+                <label for="vehicle_brand" class="block text-sm font-medium text-gray-700">Marque</label>
+                <input 
+                  type="text" 
+                  id="vehicle_brand" 
+                  v-model="currentVehicle.brand" 
+                  class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                >
+              </div>
+              
+              <div>
+                <label for="vehicle_model" class="block text-sm font-medium text-gray-700">Modèle</label>
+                <input 
+                  type="text" 
+                  id="vehicle_model" 
+                  v-model="currentVehicle.model" 
+                  class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                >
+              </div>
+              
+              <div>
+                <label for="vehicle_year" class="block text-sm font-medium text-gray-700">Année</label>
+                <input 
+                  type="number" 
+                  id="vehicle_year" 
+                  v-model="currentVehicle.year" 
+                  min="1900" 
+                  max="2030" 
+                  class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                >
+              </div>
+              
+              <div>
+                <label for="vehicle_license_plate" class="block text-sm font-medium text-gray-700">Plaque d'immatriculation</label>
+                <input 
+                  type="text" 
+                  id="vehicle_license_plate" 
+                  v-model="currentVehicle.license_plate" 
+                  class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                >
+              </div>
+              
+              <div>
+                <label for="vehicle_capacity" class="block text-sm font-medium text-gray-700">Capacité (tonnes)</label>
+                <input 
+                  type="number" 
+                  id="vehicle_capacity" 
+                  v-model="currentVehicle.capacity" 
+                  step="0.1" 
+                  min="0" 
+                  class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                >
+              </div>
+              
+              <div>
+                <label for="vehicle_fuel_type" class="block text-sm font-medium text-gray-700">Type de carburant</label>
+                <select 
+                  id="vehicle_fuel_type" 
+                  v-model="currentVehicle.fuel_type" 
+                  class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                >
+                  <option value="diesel">Diesel</option>
+                  <option value="gasoline">Essence</option>
+                  <option value="electric">Électrique</option>
+                  <option value="hybrid">Hybride</option>
+                  <option value="other">Autre</option>
+                </select>
+              </div>
+            </div>
+            
+            <div>
+              <label for="vehicle_notes" class="block text-sm font-medium text-gray-700">Notes</label>
+              <textarea 
+                id="vehicle_notes" 
+                v-model="currentVehicle.notes" 
+                rows="3" 
+                class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+              ></textarea>
+            </div>
+            
+            <div class="flex justify-end space-x-3 pt-4">
+              <button 
+                type="button" 
+                @click="closeVehicleModal" 
+                class="px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50"
+              >
+                Annuler
+              </button>
+              <button 
+                type="submit" 
+                class="px-4 py-2 rounded-md bg-green-600 text-white text-sm font-medium hover:bg-green-700"
+              >
+                Ajouter Véhicule
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -426,10 +539,22 @@ export default {
     return {
       isSubmitting: false,
       errors: {},
+      showVehicleModal: false,
+      vehicles: [],
+      currentVehicle: {
+        name: '',
+        type: '',
+        brand: '',
+        model: '',
+        year: '',
+        license_plate: '',
+        capacity: '',
+        fuel_type: 'diesel',
+        notes: ''
+      },
       formData: {
         name: '',
         company: '',
-        email: '',
         phone: '',
         status: 'active',
         type: '',
@@ -445,19 +570,14 @@ export default {
         preferred_contact_method: '',
         preferred_language: '',
         marketing_consent: false,
-        has_truck: false,
-        has_van: false,
-        truck_count: null,
-        van_count: null,
-        vehicle_notes: '',
         notes: ''
       }
     }
   },
   computed: {
     completionPercentage() {
-      const requiredFields = ['name', 'email', 'phone', 'status', 'type'];
-      const optionalFields = ['company', 'address', 'city', 'postal_code', 'country', 'region', 'industry', 'tax_number', 'website', 'annual_revenue', 'preferred_contact_method', 'preferred_language', 'vehicle_notes', 'notes'];
+      const requiredFields = ['name', 'phone', 'status', 'type'];
+      const optionalFields = ['company', 'address', 'city', 'postal_code', 'country', 'region', 'industry', 'tax_number', 'website', 'annual_revenue', 'preferred_contact_method', 'preferred_language', 'notes'];
       
       let filledRequired = 0;
       let filledOptional = 0;
@@ -486,136 +606,238 @@ export default {
   methods: {
     initializeForm() {
       if (this.client) {
-        // Edit mode - populate form with existing data
+        // Populate form with existing client data
         Object.keys(this.formData).forEach(key => {
           if (this.client[key] !== undefined) {
-            this.formData[key] = this.client[key]
+            this.formData[key] = this.client[key];
           }
-        })
-      } else {
-        // Create mode - reset form
-        this.formData = {
-          name: '',
-          company: '',
-          email: '',
-          phone: '',
-          status: 'active',
-          type: '',
-          address: '',
-          city: '',
-          postal_code: '',
-          country: '',
-          region: '',
-          industry: '',
-          tax_number: '',
-          website: '',
-          annual_revenue: null,
-          preferred_contact_method: '',
-          preferred_language: '',
-          marketing_consent: false,
-          has_truck: false,
-          has_van: false,
-          truck_count: null,
-          van_count: null,
-          vehicle_notes: '',
-          notes: ''
+        });
+        
+        // Load client vehicles if they exist
+        if (this.client.vehicles) {
+          this.vehicles = [...this.client.vehicles];
         }
       }
-      this.errors = {}
     },
-    validateForm() {
-      this.errors = {}
-
-      // Required fields validation
-      if (!this.formData.name.trim()) {
-        this.errors.name = 'Name is required'
-      }
-
-      if (!this.formData.email.trim()) {
-        this.errors.email = 'Email is required'
-      } else if (!this.isValidEmail(this.formData.email)) {
-        this.errors.email = 'Please enter a valid email address'
-      }
-
-      if (!this.formData.phone.trim()) {
-        this.errors.phone = 'Phone number is required'
-      }
-
-      if (!this.formData.status) {
-        this.errors.status = 'Status is required'
-      }
-
-      if (!this.formData.type) {
-        this.errors.type = 'Client type is required'
-      }
-
-      // Website validation
-      if (this.formData.website && !this.isValidUrl(this.formData.website)) {
-        this.errors.website = 'Please enter a valid URL'
-      }
-
-      // Annual revenue validation
-      if (this.formData.annual_revenue && this.formData.annual_revenue < 0) {
-        this.errors.annual_revenue = 'Annual revenue cannot be negative'
-      }
-
-      return Object.keys(this.errors).length === 0
-    },
-    isValidEmail(email) {
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-      return emailRegex.test(email)
-    },
-    isValidUrl(url) {
-      try {
-        new URL(url)
-        return true
-      } catch {
-        return false
-      }
-    },
+    
     async handleSubmit() {
-      if (!this.validateForm()) {
-        return
-      }
-
-      this.isSubmitting = true
-
+      this.errors = {};
+      this.isSubmitting = true;
+      
       try {
-        // Clean up the data before submitting
-        const submitData = { ...this.formData }
+        // Prepare data for submission
+        const submitData = {
+          ...this.formData,
+          vehicles: this.vehicles
+        };
         
-        // Convert empty strings to null for optional fields
-        Object.keys(submitData).forEach(key => {
-          if (submitData[key] === '') {
-            submitData[key] = null
+        // Get CSRF token
+        const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+        
+        // Make API request to save client
+        const response = await fetch('/crm/clients', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'X-CSRF-TOKEN': token,
+            'X-Requested-With': 'XMLHttpRequest'
+          },
+          body: JSON.stringify(submitData)
+        });
+        
+        if (response.ok) {
+          const result = await response.json();
+          
+          // Show success message
+          alert('Client créé avec succès!');
+          
+          // Emit success event to parent component
+          this.$emit('submit', result);
+          
+          // Reset form
+          this.resetForm();
+          
+          // Redirect to clients list or emit close event
+          if (window.location.pathname.includes('/crm/clients/create')) {
+            window.location.href = '/crm/clients';
           }
-        })
-
-        // Emit the save event with the form data
-        this.$emit('save', submitData)
-        
-        // Reset form if it's a create operation
-        if (!this.client) {
-          this.initializeForm()
+          
+        } else {
+          // Handle validation errors
+          if (response.status === 422) {
+            const errorData = await response.json();
+            this.errors = errorData.errors || {};
+            alert('Veuillez corriger les erreurs dans le formulaire.');
+          } else {
+            throw new Error('Erreur lors de la création du client');
+          }
         }
+        
       } catch (error) {
-        console.error('Error saving client:', error)
-        // Handle error (show notification, etc.)
+        console.error('Error submitting form:', error);
+        alert('Erreur lors de la création du client. Veuillez réessayer.');
       } finally {
-        this.isSubmitting = false
+        this.isSubmitting = false;
       }
+    },
+    
+    resetForm() {
+      this.formData = {
+        name: '',
+        company: '',
+        phone: '',
+        status: 'active',
+        type: '',
+        address: '',
+        city: '',
+        postal_code: '',
+        country: '',
+        region: '',
+        industry: '',
+        tax_number: '',
+        website: '',
+        annual_revenue: null,
+        preferred_contact_method: '',
+        preferred_language: '',
+        marketing_consent: false,
+        notes: ''
+      };
+      this.vehicles = [];
+      this.errors = {};
+    },
+    
+    addVehicle() {
+      // Validate required vehicle fields
+      if (!this.currentVehicle.name || !this.currentVehicle.type) {
+        alert('Veuillez remplir au moins le nom et le type du véhicule.');
+        return;
+      }
+      
+      // Add vehicle to the list
+      this.vehicles.push({ ...this.currentVehicle });
+      
+      // Reset current vehicle form
+      this.resetCurrentVehicle();
+      
+      // Close modal
+      this.closeVehicleModal();
+    },
+    
+    removeVehicle(index) {
+      if (confirm('Êtes-vous sûr de vouloir supprimer ce véhicule ?')) {
+        this.vehicles.splice(index, 1);
+      }
+    },
+    
+    closeVehicleModal() {
+      this.showVehicleModal = false;
+      this.resetCurrentVehicle();
+    },
+    
+    resetCurrentVehicle() {
+      this.currentVehicle = {
+        name: '',
+        type: '',
+        brand: '',
+        model: '',
+        year: '',
+        license_plate: '',
+        capacity: '',
+        fuel_type: 'diesel',
+        notes: ''
+      };
+    },
+    
+    getTypeLabel(type) {
+      const labels = {
+        'truck': 'Camion',
+        'van': 'Fourgon',
+        'trailer': 'Remorque',
+        'semi_trailer': 'Semi-remorque',
+        'other': 'Autre'
+      };
+      return labels[type] || type;
     }
   },
+  
   mounted() {
-    this.initializeForm()
+    this.initializeForm();
   },
+  
   watch: {
     client: {
       handler() {
-        this.initializeForm()
+        this.initializeForm();
       },
       deep: true
     }
   }
 }
 </script>
+
+<style scoped>
+.client-form {
+  max-width: 100%;
+}
+
+.client-form .form-section {
+  margin-bottom: 2rem;
+}
+
+.client-form .form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 1rem;
+}
+
+.client-form .progress-bar {
+  transition: width 0.3s ease-in-out;
+}
+
+.client-form .vehicle-card {
+  transition: all 0.2s ease-in-out;
+}
+
+.client-form .vehicle-card:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+}
+
+.client-form .modal-overlay {
+  backdrop-filter: blur(4px);
+}
+
+.client-form .form-input:focus {
+  box-shadow: 0 0 0 3px rgba(147, 51, 234, 0.1);
+}
+
+.client-form .btn-primary {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  transition: all 0.2s ease-in-out;
+}
+
+.client-form .btn-primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(147, 51, 234, 0.4);
+}
+
+.client-form .btn-secondary {
+  transition: all 0.2s ease-in-out;
+}
+
+.client-form .btn-secondary:hover {
+  transform: translateY(-1px);
+}
+
+@media (max-width: 768px) {
+  .client-form .form-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .client-form .modal-content {
+    margin: 1rem;
+    width: calc(100% - 2rem);
+  }
+}
+</style>

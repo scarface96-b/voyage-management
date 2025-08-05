@@ -108,6 +108,55 @@
           </select>
           <p v-if="errors.status" class="mt-1 text-sm text-red-600">{{ errors.status }}</p>
         </div>
+
+        <div>
+          <label for="subcontractor_id" class="block text-sm font-medium text-gray-700">Sous-traitant</label>
+          <select 
+            id="subcontractor_id" 
+            v-model="formData.subcontractor_id" 
+            class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-green-500 focus:ring-green-500 sm:text-sm"
+          >
+            <option value="">Sélectionner un sous-traitant (optionnel)</option>
+            <option v-for="subcontractor in subcontractors" :key="subcontractor.id" :value="subcontractor.id">
+              {{ subcontractor.name }} {{ subcontractor.company ? `(${subcontractor.company})` : '' }}
+            </option>
+          </select>
+          <p class="mt-1 text-xs text-gray-500">Associer ce véhicule à un sous-traitant existant</p>
+        </div>
+      </div>
+
+      <!-- Owner Information -->
+      <div class="border-t border-gray-200 pt-6">
+        <h4 class="text-md font-medium text-gray-900 mb-4">Owner Information</h4>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div>
+            <label for="owner_type" class="block text-sm font-medium text-gray-700">Owner Type</label>
+            <select 
+              id="owner_type" 
+              v-model="formData.owner_type" 
+              class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-green-500 focus:ring-green-500 sm:text-sm"
+            >
+              <option value="company">Company</option>
+              <option value="subcontractor">Sous-traitant</option>
+              <option value="client">Client</option>
+            </select>
+          </div>
+
+          <div v-if="formData.owner_type === 'subcontractor'">
+            <label for="subcontractor_id" class="block text-sm font-medium text-gray-700">Sous-traitant</label>
+            <select 
+              id="subcontractor_id" 
+              v-model="formData.subcontractor_id" 
+              class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-green-500 focus:ring-green-500 sm:text-sm"
+            >
+              <option value="">Sélectionner un sous-traitant</option>
+              <option v-for="subcontractor in subcontractors" :key="subcontractor.id" :value="subcontractor.id">
+                {{ subcontractor.name }} {{ subcontractor.company ? `(${subcontractor.company})` : '' }}
+              </option>
+            </select>
+            <p class="mt-1 text-xs text-gray-500">Associer ce véhicule à un sous-traitant existant</p>
+          </div>
+        </div>
       </div>
 
       <!-- Technical Specifications -->
@@ -285,6 +334,10 @@
 export default {
   name: 'VehicleForm',
   props: {
+    subcontractors: {
+      type: Array,
+      default: () => []
+    },
     vehicle: {
       type: Object,
       default: null
@@ -302,6 +355,7 @@ export default {
         type: '',
         year: null,
         status: 'available',
+        owner_type: 'company',
         capacity: '',
         fuel_type: '',
         mileage: null,
@@ -312,7 +366,8 @@ export default {
         insurance_expiry: '',
         registration_expiry: '',
         inspection_expiry: '',
-        notes: ''
+        notes: '',
+        subcontractor_id: null
       }
     }
   },
@@ -330,6 +385,10 @@ export default {
             this.formData[key] = this.vehicle[key]
           }
         })
+        // Initialize subcontractor_id from owner_id if owner_type is subcontractor
+        if (this.vehicle.owner_type === 'subcontractor' && this.vehicle.owner_id) {
+          this.formData.subcontractor_id = this.vehicle.owner_id
+        }
       } else {
         // Create mode - reset form
         this.formData = {
@@ -340,6 +399,7 @@ export default {
           type: '',
           year: null,
           status: 'available',
+          owner_type: 'company',
           capacity: '',
           fuel_type: '',
           mileage: null,
@@ -350,11 +410,13 @@ export default {
           insurance_expiry: '',
           registration_expiry: '',
           inspection_expiry: '',
-          notes: ''
+          notes: '',
+          subcontractor_id: null
         }
       }
       this.errors = {}
     },
+
     validateForm() {
       this.errors = {}
 
@@ -397,6 +459,15 @@ export default {
       try {
         // Clean up the data before submitting
         const submitData = { ...this.formData }
+
+        // Harmonize subcontractor_id to owner_id if owner_type is subcontractor
+        if (submitData.owner_type === 'subcontractor') {
+          submitData.owner_id = submitData.subcontractor_id
+          delete submitData.subcontractor_id
+        } else {
+          // Remove subcontractor_id if not subcontractor owner
+          delete submitData.subcontractor_id
+        }
         
         // Convert empty strings to null for optional fields
         Object.keys(submitData).forEach(key => {
@@ -405,20 +476,64 @@ export default {
           }
         })
 
-        // Emit the save event with the form data
-        this.$emit('save', submitData)
-        
-        // Reset form if it's a create operation
-        if (!this.vehicle) {
-          this.initializeForm()
+        // Set default owner type if not specified
+        if (!submitData.owner_type) {
+          submitData.owner_type = 'company'
         }
+
+        // Make API call
+        const apiUrl = '/api/test'
+        const url = this.vehicle 
+          ? `${apiUrl}/vehicles/${this.vehicle.id}` 
+          : `${apiUrl}/vehicles`
+        
+        const method = this.vehicle ? 'PUT' : 'POST'
+        
+        const response = await fetch(url, {
+          method: method,
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest'
+          },
+          body: JSON.stringify(submitData)
+        })
+
+        const result = await response.json()
+
+        if (response.ok && result.success) {
+          // Success - emit save event or show success message
+          this.$emit('save', result.data)
+          
+          // Reset form if it's a create operation
+          if (!this.vehicle) {
+            this.initializeForm()
+          }
+          
+          // Show success message
+          alert(result.message || 'Vehicle saved successfully!')
+          
+        } else {
+          // Handle API errors
+          if (result.errors) {
+            this.errors = result.errors
+            // Show detailed validation errors in alert
+            const errorMessages = Object.values(result.errors).flat().join('\n')
+            alert('Validation errors:\n' + errorMessages)
+          } else {
+            alert(result.message || 'Error saving vehicle')
+          }
+        }
+        
       } catch (error) {
-        console.error('Error saving vehicle:', error)
-        // Handle error (show notification, etc.)
+        console.error('Network error saving vehicle:', error)
+        alert('Network error: Unable to save vehicle. Please check your connection.')
       } finally {
         this.isSubmitting = false
       }
     }
+
+
   },
   mounted() {
     this.initializeForm()

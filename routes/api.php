@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\VehicleController;
 use App\Http\Controllers\Api\ClientController;
+use App\Http\Controllers\Api\InvoiceController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -85,17 +86,20 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Subcontractor management routes (admin only)
     Route::middleware('admin')->prefix('subcontractors')->group(function () {
-        Route::get('/', [\App\Http\Controllers\SubcontractorController::class, 'index']);
-        Route::post('/', [\App\Http\Controllers\SubcontractorController::class, 'store']);
-        Route::get('/{subcontractor}', [\App\Http\Controllers\SubcontractorController::class, 'show']);
-        Route::put('/{subcontractor}', [\App\Http\Controllers\SubcontractorController::class, 'update']);
-        Route::delete('/{subcontractor}', [\App\Http\Controllers\SubcontractorController::class, 'destroy']);
-        Route::post('/{subcontractor}/assign-driver', [\App\Http\Controllers\SubcontractorController::class, 'assignDriver']);
-        Route::delete('/{subcontractor}/remove-driver/{driver}', [\App\Http\Controllers\SubcontractorController::class, 'removeDriver']);
-        Route::post('/{subcontractor}/assign-vehicle', [\App\Http\Controllers\SubcontractorController::class, 'assignVehicle']);
-        Route::delete('/{subcontractor}/remove-vehicle/{vehicle}', [\App\Http\Controllers\SubcontractorController::class, 'removeVehicle']);
-        Route::get('/available-drivers', [\App\Http\Controllers\SubcontractorController::class, 'getAvailableDrivers']);
-        Route::get('/available-vehicles', [\App\Http\Controllers\SubcontractorController::class, 'getAvailableVehicles']);
+        Route::get('/', [\App\Http\Controllers\Api\SubcontractorController::class, 'index']);
+        Route::post('/', [\App\Http\Controllers\Api\SubcontractorController::class, 'store']);
+        Route::get('/statistics', [\App\Http\Controllers\Api\SubcontractorController::class, 'summaryStatistics']);
+        Route::get('/available-drivers', [\App\Http\Controllers\Api\SubcontractorController::class, 'availableDrivers']);
+        Route::get('/available-vehicles', [\App\Http\Controllers\Api\SubcontractorController::class, 'availableVehicles']);
+        Route::post('/bulk-update-status', [\App\Http\Controllers\Api\SubcontractorController::class, 'bulkUpdateStatus']);
+        Route::get('/{subcontractor}', [\App\Http\Controllers\Api\SubcontractorController::class, 'show']);
+        Route::put('/{subcontractor}', [\App\Http\Controllers\Api\SubcontractorController::class, 'update']);
+        Route::delete('/{subcontractor}', [\App\Http\Controllers\Api\SubcontractorController::class, 'destroy']);
+        Route::get('/{subcontractor}/statistics', [\App\Http\Controllers\Api\SubcontractorController::class, 'statistics']);
+        Route::post('/{subcontractor}/assign-drivers', [\App\Http\Controllers\Api\SubcontractorController::class, 'assignDrivers']);
+        Route::post('/{subcontractor}/remove-drivers', [\App\Http\Controllers\Api\SubcontractorController::class, 'removeDrivers']);
+        Route::post('/{subcontractor}/assign-vehicles', [\App\Http\Controllers\Api\SubcontractorController::class, 'assignVehicles']);
+        Route::post('/{subcontractor}/remove-vehicles', [\App\Http\Controllers\Api\SubcontractorController::class, 'removeVehicles']);
     });
 
     // Real-time tracking API routes
@@ -134,18 +138,47 @@ Route::prefix('test')->group(function () {
     Route::get('/vehicles', [VehicleController::class, 'index']);
     Route::get('/vehicles/all-with-owners', [VehicleController::class, 'getAllWithOwners']);
     Route::get('/vehicles/client/{clientId}', [VehicleController::class, 'getByClient']);
+    Route::put('/vehicles/{vehicle}', [VehicleController::class, 'update']);
+    Route::delete('/vehicles/{vehicle}', [VehicleController::class, 'destroy']);
     Route::post('/clients', [ClientController::class, 'store']);
     Route::get('/clients', [ClientController::class, 'index']);
+    Route::put('/clients/{client}', [ClientController::class, 'update']);
     Route::delete('/clients/{client}', [ClientController::class, 'destroy']);
     Route::get('/drivers', [UserController::class, 'drivers']);
     Route::post('/drivers', [UserController::class, 'storeDriver']);
+    Route::put('/drivers/{user}', [UserController::class, 'update']);
     Route::delete('/drivers/{user}', [UserController::class, 'destroy']);
     Route::post('/voyages', [VoyageController::class, 'store']);
     Route::get('/voyages', [VoyageController::class, 'index']);
+    Route::get('/voyages/{voyage}', [VoyageController::class, 'show']);
+    Route::put('/voyages/{voyage}', [VoyageController::class, 'update']);
+    Route::delete('/voyages/{voyage}', [VoyageController::class, 'destroy']);
+    Route::patch('/voyages/{voyage}/status', [VoyageController::class, 'updateStatus']);
+    
+    // Voyage workflow routes for testing
+    Route::post('/voyages/{voyage}/assign', [VoyageController::class, 'assign']);
+    Route::patch('/voyages/{voyage}/validate-attribution', [VoyageController::class, 'validateAttribution']);
+    Route::patch('/voyages/{voyage}/validate-decrochage', [VoyageController::class, 'validateDecrochage']);
+    Route::patch('/voyages/{voyage}/validate-cmr', [VoyageController::class, 'validateCmr']);
     
     // Add endpoint to get users as clients
     Route::get('/users', function () {
         $users = \App\Models\User::select('id', 'name', 'email', 'role_id')->get();
         return response()->json(['data' => $users]);
     });
+    
+    // Subcontractor routes for testing (no authentication required)
+    Route::get('/subcontractors', [\App\Http\Controllers\Api\TestSubcontractorController::class, 'index']);
+    Route::post('/subcontractors', [\App\Http\Controllers\Api\TestSubcontractorController::class, 'store']);
+    Route::get('/subcontractors/{subcontractor}', [\App\Http\Controllers\Api\TestSubcontractorController::class, 'show']);
+    Route::put('/subcontractors/{subcontractor}', [\App\Http\Controllers\Api\TestSubcontractorController::class, 'update']);
+    Route::delete('/subcontractors/{subcontractor}', [\App\Http\Controllers\Api\TestSubcontractorController::class, 'destroy']);
 });
+
+// Invoice generation routes (both protected and unprotected for testing)
+Route::prefix('invoice')->group(function () {
+    Route::post('/next-sequence', [InvoiceController::class, 'getNextSequence']);
+});
+
+// Additional unprotected invoice route for frontend
+Route::post('/api/invoice/next-sequence', [InvoiceController::class, 'getNextSequence']);

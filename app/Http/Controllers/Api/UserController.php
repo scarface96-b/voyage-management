@@ -294,6 +294,7 @@ class UserController extends Controller
             'emergency_contact_relationship' => 'nullable|string|max:50',
             'notes' => 'nullable|string|max:1000',
             'certifications' => 'nullable|array',
+            'subcontractor_id' => 'nullable|integer|exists:users,id',
         ], [
             'name.required' => 'Le nom est obligatoire.',
             'email.required' => 'L\'email est obligatoire.',
@@ -344,6 +345,7 @@ class UserController extends Controller
             'emergency_contact_relationship' => $request->emergency_contact_relationship,
             'notes' => $request->notes,
             'certifications' => $request->certifications ? json_encode($request->certifications) : null,
+            'subcontractor_id' => $request->subcontractor_id,
             'email_verified_at' => now(),
         ]);
 

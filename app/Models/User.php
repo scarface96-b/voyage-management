@@ -40,6 +40,7 @@ class User extends Authenticatable
         'certifications',
         'rating',
         'email_verified_at',
+        'subcontractor_id',
     ];
 
     protected $hidden = [
@@ -115,10 +116,29 @@ class User extends Authenticatable
                     ->first();
     }
 
-    // Vehicles owned by this subcontractor
+    // Vehicles owned by this subcontractor (legacy relationship)
     public function vehicles(): HasMany
     {
         return $this->hasMany(Vehicle::class, 'subcontractor_id');
+    }
+
+    // Vehicles owned by this subcontractor (new owner_type/owner_id relationship)
+    public function ownedVehicles(): HasMany
+    {
+        return $this->hasMany(Vehicle::class, 'owner_id')
+                    ->where('owner_type', Vehicle::OWNER_SUBCONTRACTOR);
+    }
+
+    // Drivers working for this subcontractor
+    public function drivers(): HasMany
+    {
+        return $this->hasMany(User::class, 'subcontractor_id');
+    }
+
+    // All voyages assigned to this subcontractor
+    public function assignedVoyages(): HasMany
+    {
+        return $this->voyagesSousTraitant();
     }
 
     // Driver location tracking

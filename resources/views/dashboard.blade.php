@@ -154,6 +154,19 @@
                     <p class="text-sm text-purple-700">Gérer les utilisateurs</p>
                 </div>
             </a>
+
+            <a href="{{ route('vehicles.create') }}" class="group flex items-center p-4 bg-gradient-to-br from-teal-50 to-teal-100 rounded-xl hover:from-teal-100 hover:to-teal-200 transition-all duration-200 transform hover:scale-105 border border-teal-200">
+                <div class="p-3 bg-teal-500 rounded-lg mr-4 group-hover:bg-teal-600 transition-colors">
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path d="M8 16.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zM15 16.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0z"></path>
+                        <path d="M3 4a1 1 0 00-1 1v10a1 1 0 001 1h1.05a2.5 2.5 0 014.9 0H10a1 1 0 001-1V5a1 1 0 00-1-1H3zM14 7a1 1 0 00-1 1v6.05A2.5 2.5 0 0115.95 16H17a1 1 0 001-1V8a1 1 0 00-1-1h-3z"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h4 class="font-semibold text-teal-900">Nouveau Véhicule</h4>
+                    <p class="text-sm text-teal-700">Ajouter véhicule client</p>
+                </div>
+            </a>
             @endif
 
             <a href="{{ route('voyages.index') }}" class="group flex items-center p-4 bg-gradient-to-br from-orange-50 to-orange-100 rounded-xl hover:from-orange-100 hover:to-orange-200 transition-all duration-200 transform hover:scale-105 border border-orange-200">

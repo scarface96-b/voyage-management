@@ -7,11 +7,18 @@ use App\Models\Voyage;
 use App\Models\User;
 use App\Models\Vehicle;
 use App\Models\Client;
+use App\Services\VoyageCreationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class VoyageController extends Controller
 {
+    protected $voyageCreationService;
+
+    public function __construct(VoyageCreationService $voyageCreationService)
+    {
+        $this->voyageCreationService = $voyageCreationService;
+    }
     /**
      * Display a listing of voyages
      */
@@ -57,11 +64,11 @@ class VoyageController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'id_facture' => 'required|string|max:255',
+            // Remove id_facture from required fields - it will be auto-generated
             'date_recu' => 'required|date',
             'tracteur_matricule' => 'nullable|string|max:255',
             'sr_matricule' => 'nullable|string|max:255',
-            'fournisseur_id' => 'required|exists:users,id',
+            'fournisseur_id' => 'required|exists:clients,id',
             'sous_traitant_id' => 'nullable|exists:users,id',
             'vehicle_id' => 'nullable|exists:vehicles,id',
             'driver_id' => 'nullable|exists:users,id',
@@ -88,29 +95,49 @@ class VoyageController extends Controller
             'heure_depart' => 'nullable|string',
             'date_retour' => 'nullable|date',
             'heure_retour' => 'nullable|string',
+            // Optional: allow manual id_facture override for special cases
+            'id_facture' => 'nullable|string|max:255',
         ]);
 
-        // Set default values
-        $validated['status'] = $validated['status'] ?? Voyage::STATUS_INITIAL;
-        $validated['status_doc'] = $validated['status_doc'] ?? Voyage::DOC_PUBLISHED;
-        $validated['status_div'] = $validated['status_div'] ?? Voyage::DIV_NOT_CONFIRMED;
-        $validated['status_voyage'] = $validated['status_voyage'] ?? Voyage::VOYAGE_INITIAL;
+        try {
+            // Additional validation for manual id_facture if provided
+            if (!empty($validated['id_facture'])) {
+                // Check if the provided ID already exists
+                $existingVoyage = Voyage::where('id_facture', $validated['id_facture'])->first();
+                if ($existingVoyage) {
+                    return response()->json([
+                        'message' => 'Validation failed',
+                        'errors' => [
+                            'id_facture' => ['Ce numéro de facture existe déjà.']
+                        ]
+                    ], 422);
+                }
+                
+                // Validate format if provided manually
+                if (!preg_match('/^FAC-\d{8}-\d{4}$/', $validated['id_facture'])) {
+                    return response()->json([
+                        'message' => 'Validation failed',
+                        'errors' => [
+                            'id_facture' => ['Le format du numéro de facture doit être FAC-YYYYMMDD-XXXX.']
+                        ]
+                    ], 422);
+                }
+            }
 
-        $voyage = Voyage::create($validated);
+            // Use VoyageCreationService for proper ID generation and creation
+            $voyage = $this->voyageCreationService->createVoyage($validated);
 
-        // Create notification for assigned driver
-        if (isset($validated['driver_id'])) {
-            \App\Models\Notification::create([
-                'user_id' => $validated['driver_id'],
-                'voyage_id' => $voyage->id,
-                'message' => 'Un nouveau voyage vous a été assigné. Numéro de facture: ' . $voyage->id_facture,
-            ]);
+            return response()->json([
+                'message' => 'Voyage créé avec succès',
+                'data' => $voyage
+            ], 201);
+
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Erreur lors de la création du voyage',
+                'error' => $e->getMessage()
+            ], 500);
         }
-
-        return response()->json([
-            'message' => 'Voyage créé avec succès',
-            'data' => $voyage->load(['fournisseur', 'sous_traitant', 'vehicle', 'driver'])
-        ], 201);
     }
 
     /**
@@ -135,7 +162,7 @@ class VoyageController extends Controller
             'date_recu' => 'sometimes|date',
             'tracteur_matricule' => 'nullable|string|max:255',
             'sr_matricule' => 'nullable|string|max:255',
-            'fournisseur_id' => 'nullable|exists:users,id',
+            'fournisseur_id' => 'nullable|exists:clients,id',
             'sous_traitant_id' => 'nullable|exists:users,id',
             'vehicle_id' => 'nullable|exists:vehicles,id',
             'driver_id' => 'nullable|exists:users,id',
@@ -263,6 +290,23 @@ class VoyageController extends Controller
         return response()->json([
             'message' => 'Réception CMR validée avec succès',
             'data' => $voyage
+        ]);
+    }
+
+    /**
+     * Update voyage status
+     */
+    public function updateStatus(Request $request, Voyage $voyage)
+    {
+        $request->validate([
+            'status' => 'required|string|in:initial,attribue,recu_attribution,decrochage,reception_cmr,complet,cancelled'
+        ]);
+
+        $voyage->update(['status' => $request->status]);
+
+        return response()->json([
+            'message' => 'Statut du voyage mis à jour avec succès',
+            'data' => $voyage->load(['fournisseur', 'sous_traitant', 'vehicle', 'driver'])
         ]);
     }
 

@@ -60,18 +60,24 @@
       <div v-for="vehicle in paginatedVehicles" :key="vehicle.id" class="bg-white overflow-hidden shadow rounded-lg hover:shadow-lg transition-shadow">
         <div class="px-4 py-5 sm:p-6">
           <div class="flex items-center justify-between mb-4">
-            <div class="flex items-center">
+            <div class="flex items-center space-x-3">
               <div class="flex-shrink-0 h-12 w-12">
-                <div class="h-12 w-12 rounded-lg bg-green-500 flex items-center justify-center">
+                <div :class="vehicle.owner_type === 'client' ? 'bg-green-500' : 'bg-blue-500'" class="h-12 w-12 rounded-lg flex items-center justify-center">
                   <svg class="h-6 w-6 text-white" fill="currentColor" viewBox="0 0 20 20">
                     <path d="M8 16.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zM15 16.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0z"/>
                     <path d="M3 4a1 1 0 00-1 1v10a1 1 0 001 1h1.05a2.5 2.5 0 014.9 0H10a1 1 0 001-1V5a1 1 0 00-1-1H3zM14 7a1 1 0 00-1 1v6.05A2.5 2.5 0 0115.95 16H17a1 1 0 001-1V8a1 1 0 00-1-1h-3z"/>
                   </svg>
                 </div>
               </div>
-              <div class="ml-3">
-                <h3 class="text-lg font-medium text-gray-900">{{ vehicle.matricule }}</h3>
+              <div>
+                <h3 class="text-lg font-medium text-gray-900">{{ vehicle.matricule || vehicle.name }}</h3>
                 <p class="text-sm text-gray-500">{{ vehicle.brand }} {{ vehicle.model }}</p>
+                <span v-if="vehicle.owner_type === 'client'" class="inline-flex items-center mt-1 px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                  Client Vehicle
+                </span>
+                <span v-else class="inline-flex items-center mt-1 px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                  Company Vehicle
+                </span>
               </div>
             </div>
             <span :class="getStatusClass(vehicle.status)" class="inline-flex px-2 py-1 text-xs font-semibold rounded-full">
@@ -104,37 +110,23 @@
             </div>
           </div>
 
-          <div class="mt-6 flex space-x-3">
+          <div class="mt-6 flex space-x-2">
             <button @click="$emit('edit-vehicle', vehicle)" class="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium py-2 px-3 rounded-md text-sm transition-colors">
               Edit
             </button>
-            <button @click="viewVehicleDetails(vehicle)" class="flex-1 bg-green-600 hover:bg-green-700 text-white font-medium py-2 px-3 rounded-md text-sm transition-colors">
+            <button @click="viewVehicleDetails(vehicle)" class="flex-1 bg-purple-600 hover:bg-purple-700 text-white font-medium py-2 px-3 rounded-md text-sm transition-colors">
               Details
             </button>
-            <div class="relative">
-              <button @click="toggleActionMenu(vehicle.id)" class="p-2 text-gray-400 hover:text-gray-600">
-                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" />
-                </svg>
-              </button>
-              <div v-if="activeActionMenu === vehicle.id" class="absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg py-1 z-10">
-                <button @click="scheduleMaintenanceAction(vehicle)" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 w-full text-left">
-                  Schedule Maintenance
-                </button>
-                <button @click="updateStatusAction(vehicle)" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 w-full text-left">
-                  Update Status
-                </button>
-                <button @click="viewHistoryAction(vehicle)" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 w-full text-left">
-                  View History
-                </button>
-                <button @click="duplicateVehicle(vehicle)" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 w-full text-left">
-                  Duplicate
-                </button>
-                <button @click="deleteVehicle(vehicle)" class="block px-4 py-2 text-sm text-red-700 hover:bg-red-50 w-full text-left">
-                  Delete
-                </button>
-              </div>
-            </div>
+            <button @click="deleteVehicle(vehicle)" class="bg-red-600 hover:bg-red-700 text-white font-medium py-2 px-3 rounded-md text-sm transition-colors">
+              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+              </svg>
+            </button>
+            <button @click="openActionsModal(vehicle)" class="bg-gray-100 hover:bg-gray-200 text-gray-600 hover:text-gray-800 font-medium py-2 px-3 rounded-md text-sm transition-colors border border-gray-300">
+              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" />
+              </svg>
+            </button>
           </div>
         </div>
       </div>
@@ -200,6 +192,203 @@
         </div>
       </div>
     </div>
+
+    <!-- Vehicle Details Modal -->
+    <div v-if="showDetailsModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
+      <div class="relative top-20 mx-auto p-5 border w-11/12 md:w-3/4 lg:w-1/2 shadow-lg rounded-md bg-white">
+        <div class="flex items-center justify-between mb-6">
+          <h3 class="text-lg font-medium text-gray-900">Détails du Véhicule</h3>
+          <button @click="closeDetailsModal" class="text-gray-400 hover:text-gray-600">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+            </svg>
+          </button>
+        </div>
+
+        <div v-if="selectedVehicle" class="space-y-6">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="space-y-4">
+              <h4 class="text-md font-medium text-gray-900 border-b border-gray-200 pb-2">Informations de base</h4>
+              
+              <div>
+                <label class="block text-sm font-medium text-gray-500">Nom</label>
+                <p class="mt-1 text-sm text-gray-900">{{ selectedVehicle.name || selectedVehicle.matricule || 'N/A' }}</p>
+              </div>
+
+              <div>
+                <label class="block text-sm font-medium text-gray-500">Type</label>
+                <p class="mt-1">
+           <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                    {{ selectedVehicle.type || 'N/A' }}
+                  </span>
+                </p>
+              </div>
+
+              <div>
+                <label class="block text-sm font-medium text-gray-500">Marque</label>
+                <p class="mt-1 text-sm text-gray-900">{{ selectedVehicle.brand || 'N/A' }}</p>
+              </div>
+
+              <div>
+                <label class="block text-sm font-medium text-gray-500">Modèle</label>
+                <p class="mt-1 text-sm text-gray-900">{{ selectedVehicle.model || 'N/A' }}</p>
+              </div>
+
+              <div>
+                <label class="block text-sm font-medium text-gray-500">Année</label>
+                <p class="mt-1 text-sm text-gray-900">{{ selectedVehicle.year || 'N/A' }}</p>
+              </div>
+            </div>
+
+            <div class="space-y-4">
+              <h4 class="text-md font-medium text-gray-900 border-b border-gray-200 pb-2">Informations techniques</h4>
+              
+              <div>
+                <label class="block text-sm font-medium text-gray-500">Numéro d'immatriculation</label>
+                <p class="mt-1 text-sm text-gray-900 font-mono bg-gray-50 px-2 py-1 rounded">
+                  {{ selectedVehicle.registration_number || selectedVehicle.license_plate || 'N/A' }}
+                </p>
+              </div>
+
+              <div>
+                <label class="block text-sm font-medium text-gray-500">Capacité</label>
+                <p class="mt-1 text-sm text-gray-900">
+                  {{ selectedVehicle.capacity ? selectedVehicle.capacity + ' tonnes' : 'N/A' }}
+                </p>
+              </div>
+
+              <div>
+                <label class="block text-sm font-medium text-gray-500">Type de carburant</label>
+                <p class="mt-1 text-sm text-gray-900">{{ selectedVehicle.fuel_type || 'N/A' }}</p>
+              </div>
+
+              <div>
+                <label class="block text-sm font-medium text-gray-500">Statut</label>
+                <p class="mt-1">
+                  <span :class="getStatusClass(selectedVehicle.status)" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium">
+                    {{ getStatusText(selectedVehicle.status) }}
+                  </span>
+                </p>
+              </div>
+
+              <div>
+                <label class="block text-sm font-medium text-gray-500">Propriétaire</label>
+                <p class="mt-1">
+                  <span v-if="selectedVehicle.owner_type === 'client'" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                    Client
+                  </span>
+                  <span v-else class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                    Entreprise
+                  </span>
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div v-if="selectedVehicle.notes" class="pt-6 border-t border-gray-200">
+            <h4 class="text-md font-medium text-gray-900 mb-3">Notes</h4>
+            <div class="bg-gray-50 p-4 rounded-lg">
+              <p class="text-sm text-gray-700">{{ selectedVehicle.notes }}</p>
+            </div>
+          </div>
+
+          <div class="flex justify-end space-x-3 pt-6 border-t border-gray-200">
+            <button @click="closeDetailsModal" class="px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50">
+              Fermer
+            </button>
+            <button @click="$emit('edit-vehicle', selectedVehicle); closeDetailsModal()" class="px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-yellow-600 hover:bg-yellow-700">
+              Modifier
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Vehicle Actions Modal (3-dots menu) - Client Style -->
+    <div v-if="showActionsModal" class="fixed inset-0 bg-black bg-opacity-50 overflow-y-auto h-full w-full z-[9999]">
+      <div class="relative top-20 mx-auto p-0 border w-96 shadow-lg rounded-lg bg-white">
+        <!-- Modal Header -->
+        <div class="text-center py-4 border-b border-gray-200">
+          <h3 class="text-lg font-medium text-gray-900">Actions Véhicule</h3>
+          <p class="text-sm text-gray-600 mt-1">{{ selectedVehicle?.name || selectedVehicle?.matricule || 'Nom du véhicule' }}</p>
+        </div>
+
+        <!-- Modal Content -->
+        <div class="py-2">
+          <!-- Créer un Voyage -->
+          <button @click="createVoyage" class="w-full flex items-center px-6 py-4 hover:bg-gray-50 transition-colors duration-150">
+            <div class="w-8 h-8 rounded-full bg-green-100 flex items-center justify-center mr-4">
+              <svg class="w-4 h-4 text-green-600" fill="currentColor" viewBox="0 0 20 20">
+                <path d="M8 16.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zM15 16.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0z"/>
+                <path d="M3 4a1 1 0 00-1 1v10a1 1 0 001 1h1.05a2.5 2.5 0 014.9 0H10a1 1 0 001-1V5a1 1 0 00-1-1H3zM14 7a1 1 0 00-1 1v6.05A2.5 2.5 0 0115.95 16H17a1 1 0 001-1V8a1 1 0 00-1-1h-3z"/>
+              </svg>
+            </div>
+            <span class="text-gray-700 font-medium">Créer un Voyage</span>
+          </button>
+
+          <!-- Voir Maintenance -->
+          <button @click="viewMaintenance" class="w-full flex items-center px-6 py-4 hover:bg-gray-50 transition-colors duration-150">
+            <div class="w-8 h-8 rounded-full bg-orange-100 flex items-center justify-center mr-4">
+              <svg class="w-4 h-4 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+              </svg>
+            </div>
+            <span class="text-gray-700 font-medium">Voir Maintenance</span>
+          </button>
+
+          <!-- Ajouter Maintenance -->
+          <button @click="addMaintenance" class="w-full flex items-center px-6 py-4 hover:bg-gray-50 transition-colors duration-150">
+            <div class="w-8 h-8 rounded-full bg-purple-100 flex items-center justify-center mr-4">
+              <svg class="w-4 h-4 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+              </svg>
+            </div>
+            <span class="text-gray-700 font-medium">Ajouter Maintenance</span>
+          </button>
+
+          <!-- Modifier Véhicule -->
+          <button @click="editVehicle" class="w-full flex items-center px-6 py-4 hover:bg-gray-50 transition-colors duration-150">
+            <div class="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center mr-4">
+              <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+              </svg>
+            </div>
+            <span class="text-gray-700 font-medium">Modifier Véhicule</span>
+          </button>
+
+          <!-- Dupliquer -->
+          <button @click="duplicateVehicleAction" class="w-full flex items-center px-6 py-4 hover:bg-gray-50 transition-colors duration-150">
+            <div class="w-8 h-8 rounded-full bg-yellow-100 flex items-center justify-center mr-4">
+              <svg class="w-4 h-4 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+              </svg>
+            </div>
+            <span class="text-gray-700 font-medium">Dupliquer</span>
+          </button>
+
+          <!-- Separator -->
+          <div class="border-t border-gray-200 my-2"></div>
+
+          <!-- Supprimer Véhicule -->
+          <button @click="deleteVehicleAction" class="w-full flex items-center px-6 py-4 hover:bg-red-50 transition-colors duration-150">
+            <div class="w-8 h-8 rounded-full bg-red-100 flex items-center justify-center mr-4">
+              <svg class="w-4 h-4 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+              </svg>
+            </div>
+            <span class="text-red-600 font-medium">Supprimer Véhicule</span>
+          </button>
+        </div>
+
+        <!-- Modal Footer -->
+        <div class="border-t border-gray-200 p-4">
+          <button @click="closeActionsModal" class="w-full py-2 px-4 bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium rounded-md transition-colors duration-150">
+            Fermer
+          </button>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -221,7 +410,20 @@ export default {
       },
       currentPage: 1,
       itemsPerPage: 9,
-      activeActionMenu: null
+      activeActionMenu: null,
+      showDetailsModal: false,
+      selectedVehicle: null,
+      showActionsModal: false,
+      activeTab: 'maintenance',
+      maintenanceForm: {
+        type: 'routine',
+        date: '',
+        description: ''
+      },
+      statusForm: {
+        status: '',
+        reason: ''
+      }
     }
   },
   computed: {
@@ -281,12 +483,12 @@ export default {
     },
     getStatusText(status) {
       const texts = {
-        'available': 'Available',
-        'in_use': 'In Use',
-        'maintenance': 'Maintenance',
-        'out_of_service': 'Out of Service'
+        'available': 'Disponible',
+        'in_use': 'En utilisation',
+        'maintenance': 'En maintenance',
+        'out_of_service': 'Hors service'
       }
-      return texts[status] || status
+      return texts[status] || status || 'N/A'
     },
     isMaintenanceDue(date) {
       if (!date) return false
@@ -294,7 +496,7 @@ export default {
       const today = new Date()
       const diffTime = maintenanceDate - today
       const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24))
-      return diffDays <= 7 // Due within 7 days
+      return diffDays <= 7
     },
     clearFilters() {
       this.filters = {
@@ -317,43 +519,115 @@ export default {
     goToPage(page) {
       this.currentPage = page
     },
-    toggleActionMenu(vehicleId) {
-      this.activeActionMenu = this.activeActionMenu === vehicleId ? null : vehicleId
-    },
     viewVehicleDetails(vehicle) {
-      // Implement view details logic
-      console.log('Viewing vehicle details:', vehicle.id)
+      this.selectedVehicle = vehicle
+      this.showDetailsModal = true
+    },
+    closeDetailsModal() {
+      this.showDetailsModal = false
+      this.selectedVehicle = null
+    },
+    closeActionsModal() {
+      this.showActionsModal = false
+      this.selectedVehicle = null
+      this.activeTab = 'maintenance'
+      this.maintenanceForm = { type: 'routine', date: '', description: '' }
+      this.statusForm = { status: '', reason: '' }
     },
     scheduleMaintenanceAction(vehicle) {
-      // Implement schedule maintenance logic
-      console.log('Scheduling maintenance for vehicle:', vehicle.id)
+      this.selectedVehicle = vehicle
+      this.activeTab = 'maintenance'
+      this.showActionsModal = true
       this.activeActionMenu = null
     },
     updateStatusAction(vehicle) {
-      // Implement update status logic
-      console.log('Updating status for vehicle:', vehicle.id)
+      this.selectedVehicle = vehicle
+      this.statusForm.status = vehicle.status
+      this.activeTab = 'status'
+      this.showActionsModal = true
       this.activeActionMenu = null
     },
     viewHistoryAction(vehicle) {
-      // Implement view history logic
-      console.log('Viewing history for vehicle:', vehicle.id)
+      this.selectedVehicle = vehicle
+      this.activeTab = 'history'
+      this.showActionsModal = true
       this.activeActionMenu = null
     },
+    openActionsModal(vehicle, tab = 'maintenance') {
+      this.selectedVehicle = vehicle
+      this.activeTab = tab
+      this.showActionsModal = true
+      this.activeActionMenu = null
+    },
+    scheduleMaintenance() {
+      console.log('Scheduling maintenance:', {
+        vehicle: this.selectedVehicle.id,
+        ...this.maintenanceForm
+      })
+      alert(`Maintenance programmée pour ${this.selectedVehicle.name || this.selectedVehicle.matricule}\nType: ${this.maintenanceForm.type}\nDate: ${this.maintenanceForm.date}`)
+      this.maintenanceForm = { type: 'routine', date: '', description: '' }
+    },
+    updateStatus() {
+      console.log('Updating status:', {
+        vehicle: this.selectedVehicle.id,
+        ...this.statusForm
+      })
+      
+      const vehicleIndex = this.vehicles.findIndex(v => v.id === this.selectedVehicle.id)
+      if (vehicleIndex !== -1) {
+        this.vehicles[vehicleIndex].status = this.statusForm.status
+      }
+      
+      alert(`Statut mis à jour pour ${this.selectedVehicle.name || this.selectedVehicle.matricule}\nNouveau statut: ${this.getStatusText(this.statusForm.status)}`)
+      this.statusForm = { status: '', reason: '' }
+    },
+    exportVehicleData() {
+      alert(`Exporter les données pour: ${this.selectedVehicle.name || this.selectedVehicle.matricule}`)
+    },
+    assignToVoyage() {
+      alert(`Assigner ${this.selectedVehicle.name || this.selectedVehicle.matricule} à un voyage`)
+    },
+    // New modal action methods
+    createVoyage() {
+      alert(`Créer un voyage pour: ${this.selectedVehicle.name || this.selectedVehicle.matricule}`)
+      this.closeActionsModal()
+    },
+    viewMaintenance() {
+      alert(`Voir maintenance pour: ${this.selectedVehicle.name || this.selectedVehicle.matricule}`)
+      this.closeActionsModal()
+    },
+    addMaintenance() {
+      alert(`Ajouter maintenance pour: ${this.selectedVehicle.name || this.selectedVehicle.matricule}`)
+      this.closeActionsModal()
+    },
+    editVehicle() {
+      this.$emit('edit-vehicle', this.selectedVehicle)
+      this.closeActionsModal()
+    },
+    duplicateVehicleAction() {
+      alert(`Dupliquer le véhicule: ${this.selectedVehicle.name || this.selectedVehicle.matricule}`)
+      this.closeActionsModal()
+    },
+    deleteVehicleAction() {
+      if (confirm('Êtes-vous sûr de vouloir supprimer ce véhicule?')) {
+        this.$emit('delete-vehicle', this.selectedVehicle)
+        this.closeActionsModal()
+      }
+    },
+    
+    // Original methods
     duplicateVehicle(vehicle) {
-      // Implement duplicate logic
-      console.log('Duplicating vehicle:', vehicle.id)
+      alert(`Dupliquer véhicule: ${vehicle.name || vehicle.matricule}`)
       this.activeActionMenu = null
     },
     deleteVehicle(vehicle) {
-      if (confirm('Are you sure you want to delete this vehicle?')) {
-        // Implement delete logic
-        console.log('Deleting vehicle:', vehicle.id)
+      if (confirm('Êtes-vous sûr de vouloir supprimer ce véhicule?')) {
+        this.$emit('delete-vehicle', vehicle)
       }
       this.activeActionMenu = null
     }
   },
   mounted() {
-    // Close action menu when clicking outside
     document.addEventListener('click', (e) => {
       if (!e.target.closest('.relative')) {
         this.activeActionMenu = null

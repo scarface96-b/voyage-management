@@ -281,6 +281,21 @@
         <h4 class="text-md font-medium text-gray-900 mb-4">Employment Information</h4>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div>
+            <label for="subcontractor_id" class="block text-sm font-medium text-gray-700">Sous-traitant</label>
+            <select 
+              id="subcontractor_id" 
+              v-model="formData.subcontractor_id" 
+              class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-orange-500 focus:ring-orange-500 sm:text-sm"
+            >
+              <option value="">Sélectionner un sous-traitant (optionnel)</option>
+              <option v-for="subcontractor in subcontractors" :key="subcontractor.id" :value="subcontractor.id">
+                {{ subcontractor.name }} {{ subcontractor.company ? `(${subcontractor.company})` : '' }}
+              </option>
+            </select>
+            <p class="mt-1 text-xs text-gray-500">Associer ce chauffeur à un sous-traitant existant</p>
+          </div>
+
+          <div>
             <label for="hire_date" class="block text-sm font-medium text-gray-700">Hire Date</label>
             <input 
               type="date" 
@@ -422,6 +437,10 @@
 export default {
   name: 'DriverForm',
   props: {
+    subcontractors: {
+      type: Array,
+      default: () => []
+    },
     driver: {
       type: Object,
       default: null
@@ -459,6 +478,7 @@ export default {
         emergency_contact_phone: '',
         emergency_contact_relationship: '',
         notes: '',
+        subcontractor_id: null,
         password: '',
         password_confirmation: ''
       }
@@ -507,6 +527,7 @@ export default {
           emergency_contact_phone: '',
           emergency_contact_relationship: '',
           notes: '',
+          subcontractor_id: null,
           password: '',
           password_confirmation: ''
         }

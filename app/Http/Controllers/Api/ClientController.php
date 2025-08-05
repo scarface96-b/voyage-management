@@ -30,7 +30,6 @@ class ClientController extends Controller
             $search = $request->search;
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('email', 'like', "%{$search}%")
                   ->orWhere('phone', 'like', "%{$search}%")
                   ->orWhere('company', 'like', "%{$search}%");
             });
@@ -60,7 +59,6 @@ class ClientController extends Controller
         try {
             $validated = $request->validate([
                 'name' => 'required|string|max:255',
-                'email' => 'required|email|max:255|unique:clients,email',
                 'phone' => 'required|string|max:20',
                 'type' => 'required|string|in:individual,company',
                 'company' => 'nullable|string|max:255',
@@ -116,7 +114,6 @@ class ClientController extends Controller
         try {
             $validated = $request->validate([
                 'name' => 'required|string|max:255',
-                'email' => 'required|email|max:255|unique:clients,email,' . $client->id,
                 'phone' => 'required|string|max:20',
                 'type' => 'required|string|in:individual,company',
                 'company' => 'nullable|string|max:255',
@@ -179,7 +176,7 @@ class ClientController extends Controller
     {
         $clients = Client::where('status', 'active')
                         ->orderBy('name')
-                        ->get(['id', 'name', 'email', 'phone', 'type', 'company']);
+                        ->get(['id', 'name', 'phone', 'type', 'company']);
 
         return response()->json([
             'success' => true,

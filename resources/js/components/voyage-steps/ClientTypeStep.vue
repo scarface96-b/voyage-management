@@ -49,42 +49,17 @@
             id="invoiceNumber"
             type="text"
             v-model="localData.invoiceNumber"
-            @blur="checkInvoiceNumber"
-            @input="clearInvoiceValidation"
-            :class="[
-              'w-full border-2 rounded-xl px-4 py-3 text-lg focus:ring-4 focus:ring-opacity-50 transition-all duration-200',
-              invoiceValidation.isChecking ? 'border-yellow-400 focus:border-yellow-500 focus:ring-yellow-200' : '',
-              invoiceValidation.isDuplicate ? 'border-red-500 focus:border-red-500 focus:ring-red-200' : '',
-              invoiceValidation.isValid ? 'border-green-500 focus:border-green-500 focus:ring-green-200' : 'border-gray-300 focus:border-blue-500 focus:ring-blue-200'
-            ]"
+            class="w-full border-2 rounded-xl px-4 py-3 text-lg focus:ring-4 focus:ring-opacity-50 transition-all duration-200 border-gray-300 focus:border-blue-500 focus:ring-blue-200"
             placeholder="Ex: FAC-2024-001"
           />
-          <div v-if="invoiceValidation.isChecking" class="absolute right-3 top-1/2 transform -translate-y-1/2">
-            <svg class="animate-spin h-5 w-5 text-yellow-500" fill="none" viewBox="0 0 24 24">
-              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-            </svg>
-          </div>
         </div>
         
-        <!-- Validation Messages -->
-        <div v-if="invoiceValidation.isChecking" class="flex items-center mt-2 text-yellow-600">
-          <svg class="w-4 h-4 mr-2" fill="currentColor" viewBox="0 0 20 20">
-            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clip-rule="evenodd"></path>
-          </svg>
-          <span class="text-sm">Vérification du numéro de facture...</span>
-        </div>
-        <div v-if="invoiceValidation.isDuplicate" class="flex items-center mt-2 text-red-600">
-          <svg class="w-4 h-4 mr-2" fill="currentColor" viewBox="0 0 20 20">
-            <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"></path>
-          </svg>
-          <span class="text-sm">Ce numéro de facture existe déjà. Veuillez en choisir un autre.</span>
-        </div>
-        <div v-if="invoiceValidation.isValid" class="flex items-center mt-2 text-green-600">
+        <!-- Simple success message when field has content -->
+        <div v-if="localData.invoiceNumber && localData.invoiceNumber.trim()" class="flex items-center mt-2 text-green-600">
           <svg class="w-4 h-4 mr-2" fill="currentColor" viewBox="0 0 20 20">
             <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
           </svg>
-          <span class="text-sm">Numéro de facture disponible.</span>
+          <span class="text-sm">Numéro de facture saisi.</span>
         </div>
         
         <button 
@@ -199,6 +174,64 @@
       </div>
     </div>
 
+    <!-- Section Financial Information -->
+    <div class="bg-yellow-50 p-4 rounded-lg mb-6">
+      <h3 class="text-lg font-medium mb-4">Informations Financières</h3>
+      <div class="grid grid-cols-2 gap-4 mb-4">
+        <div>
+          <label for="montant_achat" class="block mb-1 font-medium">Montant d'achat (€)</label>
+          <input 
+            id="montant_achat" 
+            type="number" 
+            v-model.number="localData.montant_achat" 
+            class="w-full border rounded p-2" 
+            placeholder="0.00" 
+            step="0.01" 
+            min="0"
+          />
+        </div>
+        <div>
+          <label for="montant_vente" class="block mb-1 font-medium">Montant de vente (€)</label>
+          <input 
+            id="montant_vente" 
+            type="number" 
+            v-model.number="localData.montant_vente" 
+            class="w-full border rounded p-2" 
+            placeholder="0.00" 
+            step="0.01" 
+            min="0"
+          />
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-4 mb-4">
+        <div>
+          <label for="modalites_paiement" class="block mb-1 font-medium">Mode de paiement</label>
+          <select id="modalites_paiement" v-model="localData.modalites_paiement" class="w-full border rounded p-2">
+            <option value="">Sélectionnez le mode de paiement</option>
+            <option value="virement">Virement bancaire</option>
+            <option value="cheque">Chèque</option>
+            <option value="especes">Espèces</option>
+            <option value="carte">Carte bancaire</option>
+          </select>
+        </div>
+        <div>
+          <label for="echeances" class="block mb-1 font-medium">Date d'échéance</label>
+          <input 
+            id="echeances" 
+            type="date" 
+            v-model="localData.echeances" 
+            class="w-full border rounded p-2"
+          />
+        </div>
+      </div>
+      <div v-if="localData.montant_achat && localData.montant_vente" class="bg-blue-100 p-3 rounded-lg">
+        <p class="text-sm font-medium text-blue-800">
+          Marge bénéficiaire : {{ (localData.montant_vente - localData.montant_achat).toFixed(2) }}€
+          ({{ (((localData.montant_vente - localData.montant_achat) / localData.montant_achat) * 100).toFixed(1) }}%)
+        </p>
+      </div>
+    </div>
+
     <!-- Section Driver & Vehicle Assignment -->
     <div class="bg-green-50 p-4 rounded-lg mb-6">
       <h3 class="text-lg font-medium mb-4">Affectation Chauffeur & Véhicule (Optionnel)</h3>
@@ -307,15 +340,21 @@ export default {
   watch: {
     localData: {
       handler(newVal) {
-        this.$emit('update:modelValue', newVal);
+        // Prevent infinite loop by checking if data actually changed
+        if (JSON.stringify(newVal) !== JSON.stringify(this.formData)) {
+          this.$emit('update:modelValue', newVal);
+        }
       },
       deep: true,
     },
     formData: {
       handler(newVal) {
-        this.localData = { ...newVal };
-        if (!this.localData.multiRoutes || this.localData.multiRoutes.length === 0) {
-          this.localData.multiRoutes = [{ depart: '', arrive: '' }];
+        // Prevent infinite loop by checking if data actually changed
+        if (JSON.stringify(newVal) !== JSON.stringify(this.localData)) {
+          this.localData = { ...newVal };
+          if (!this.localData.multiRoutes || this.localData.multiRoutes.length === 0) {
+            this.localData.multiRoutes = [{ depart: '', arrive: '' }];
+          }
         }
       },
       deep: true,
@@ -441,7 +480,8 @@ export default {
     async fetchClients() {
       try {
         // Use the clients endpoint to get real clients from the clients table
-        let response = await fetch('http://localhost:8000/api/test/clients', {
+        const apiUrl = window.Laravel?.apiUrl || '';
+        let response = await fetch(`${apiUrl}/test/clients`, {
           headers: {
             'Content-Type': 'application/json',
             'Accept': 'application/json',
@@ -467,7 +507,8 @@ export default {
     async fetchDrivers() {
       try {
         // Try test endpoint first, then regular endpoint
-        let response = await fetch('http://localhost:8000/api/test/drivers', {
+        const apiUrl = window.Laravel?.apiUrl || '';
+        let response = await fetch(`${apiUrl}/test/drivers`, {
           headers: {
             'Content-Type': 'application/json',
             'X-CSRF-TOKEN': window.Laravel?.csrfToken || 'test'
@@ -475,7 +516,7 @@ export default {
         });
         
         if (!response.ok) {
-          response = await fetch('http://localhost:8000/api/users?role=driver', {
+          response = await fetch(`${apiUrl}/users?role=driver`, {
             headers: {
               'Authorization': `Bearer ${localStorage.getItem('auth_token')}`,
               'Content-Type': 'application/json',
@@ -505,7 +546,8 @@ export default {
     async fetchVehicles() {
       try {
         // Try test endpoint first, then regular endpoint
-        let response = await fetch('http://localhost:8000/api/test/vehicles', {
+        const apiUrl = window.Laravel?.apiUrl || '';
+        let response = await fetch(`${apiUrl}/test/vehicles`, {
           headers: {
             'Content-Type': 'application/json',
             'X-CSRF-TOKEN': window.Laravel?.csrfToken || 'test'
@@ -513,7 +555,7 @@ export default {
         });
         
         if (!response.ok) {
-          response = await fetch('http://localhost:8000/api/vehicles/available', {
+          response = await fetch(`${apiUrl}/vehicles/available`, {
             headers: {
               'Authorization': `Bearer ${localStorage.getItem('auth_token')}`,
               'Content-Type': 'application/json',
@@ -541,84 +583,78 @@ export default {
       }
     },
     
-    // Invoice validation methods
-    clearInvoiceValidation() {
-      this.invoiceValidation = {
-        isChecking: false,
-        isDuplicate: false,
-        isValid: false
-      };
-      
-      // Clear any existing timeout
-      if (this.checkTimeout) {
-        clearTimeout(this.checkTimeout);
-      }
-    },
+    // Simple invoice number generation
     
-    async checkInvoiceNumber() {
-      const invoiceNumber = this.localData.invoiceNumber?.trim();
-      
-      if (!invoiceNumber) {
-        this.clearInvoiceValidation();
-        return;
-      }
-      
-      // Clear any existing timeout
-      if (this.checkTimeout) {
-        clearTimeout(this.checkTimeout);
-      }
-      
-      // Set checking state
-      this.invoiceValidation.isChecking = true;
-      this.invoiceValidation.isDuplicate = false;
-      this.invoiceValidation.isValid = false;
-      
-      // Debounce the check
-      this.checkTimeout = setTimeout(async () => {
+    async generateUniqueInvoiceNumber() {
+      try {
+        const today = new Date();
+        const year = today.getFullYear();
+        const month = String(today.getMonth() + 1).padStart(2, '0');
+        const day = String(today.getDate()).padStart(2, '0');
+        const dateStr = `${year}${month}${day}`;
+        
+        // Try to get next sequence from server API
         try {
-          const response = await fetch('/api/test/voyages', {
+          const apiUrl = window.Laravel?.apiUrl || '';
+          const response = await fetch(`${apiUrl}/api/invoice/next-sequence`, {
+            method: 'POST',
             headers: {
               'Content-Type': 'application/json',
               'Accept': 'application/json',
-              'X-Requested-With': 'XMLHttpRequest'
-            }
+              'X-Requested-With': 'XMLHttpRequest',
+              'X-CSRF-TOKEN': window.Laravel?.csrfToken || ''
+            },
+            body: JSON.stringify({ date: dateStr })
           });
           
           if (response.ok) {
             const data = await response.json();
-            const existingVoyages = data.data || [];
+            this.localData.invoiceNumber = `FAC-${dateStr}-${String(data.sequence).padStart(4, '0')}`;
+            console.log('Generated invoice number from API:', this.localData.invoiceNumber);
             
-            // Check if invoice number already exists
-            const isDuplicate = existingVoyages.some(voyage => 
-              voyage.id_facture === invoiceNumber
-            );
-            
-            this.invoiceValidation.isChecking = false;
-            this.invoiceValidation.isDuplicate = isDuplicate;
-            this.invoiceValidation.isValid = !isDuplicate;
-          } else {
-            this.invoiceValidation.isChecking = false;
+            // Clear validation state and mark as valid
+            this.invoiceValidation = {
+              isChecking: false,
+              isDuplicate: false,
+              isValid: true
+            };
+            return;
           }
-        } catch (error) {
-          console.error('Error checking invoice number:', error);
-          this.invoiceValidation.isChecking = false;
+        } catch (apiError) {
+          console.warn('API call failed, using fallback:', apiError);
         }
-      }, 500); // 500ms debounce
-    },
-    
-    generateUniqueInvoiceNumber() {
-      const timestamp = Date.now();
-      const randomSuffix = Math.random().toString(36).substring(2, 8);
-      const uniqueInvoice = `FAC-${timestamp}-${randomSuffix}`;
-      
-      this.localData.invoiceNumber = uniqueInvoice;
-      
-      // Clear validation state and mark as valid
-      this.invoiceValidation = {
-        isChecking: false,
-        isDuplicate: false,
-        isValid: true
-      };
+        
+        // Fallback: use proper format with 4-digit sequence
+        const sequence = String(Math.floor(Math.random() * 9000) + 1000).padStart(4, '0'); // 1000-9999, padded to 4 digits
+        this.localData.invoiceNumber = `FAC-${dateStr}-${sequence}`;
+        console.log('Generated invoice number (fallback):', this.localData.invoiceNumber);
+        
+        // Clear validation state and mark as valid
+        this.invoiceValidation = {
+          isChecking: false,
+          isDuplicate: false,
+          isValid: true
+        };
+        
+      } catch (error) {
+        console.error('Error generating invoice number:', error);
+        // Final fallback: still use proper format
+        const today = new Date();
+        const year = today.getFullYear();
+        const month = String(today.getMonth() + 1).padStart(2, '0');
+        const day = String(today.getDate()).padStart(2, '0');
+        const dateStr = `${year}${month}${day}`;
+        const sequence = String(Math.floor(Math.random() * 9000) + 1000).padStart(4, '0');
+        this.localData.invoiceNumber = `FAC-${dateStr}-${sequence}`;
+        console.log('Generated invoice number (final fallback):', this.localData.invoiceNumber);
+        
+        // Clear validation state and mark as valid
+        this.invoiceValidation = {
+          isChecking: false,
+          isDuplicate: false,
+          isValid: true
+        };
+      }
     },
   },
   mounted() {

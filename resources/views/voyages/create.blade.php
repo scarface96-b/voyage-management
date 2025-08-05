@@ -75,12 +75,27 @@
                                         <path d="M9 2a1 1 0 000 2h2a1 1 0 100-2H9z"></path>
                                         <path fill-rule="evenodd" d="M4 5a2 2 0 012-2v1a1 1 0 102 0V3h2v1a1 1 0 102 0V3a2 2 0 012 2v6a2 2 0 01-2 2H6a2 2 0 01-2-2V5zm3 4a1 1 0 000 2h.01a1 1 0 100-2H7zm3 0a1 1 0 000 2h3a1 1 0 100-2h-3z" clip-rule="evenodd"></path>
                                     </svg>
-                                    Numéro de facture
+                                    Numéro de facture *
                                 </span>
                             </label>
-                            <input type="text" name="id_facture" 
-                                   class="w-full border-2 border-gray-200 rounded-xl px-4 py-4 text-lg focus:border-blue-500 focus:ring-4 focus:ring-blue-200 transition-all duration-200" 
-                                   placeholder="Ex: FAC-2024-001" required>
+                            <div class="flex space-x-3">
+                                <input type="text" name="id_facture" x-model="invoiceNumber" readonly
+                                       class="flex-1 border-2 border-gray-200 rounded-xl px-4 py-4 text-lg bg-gray-50 text-gray-700" 
+                                       placeholder="Sera généré automatiquement">
+                                <button type="button" @click="generateInvoiceNumber"
+                                        class="px-6 py-4 bg-blue-600 text-white font-semibold rounded-xl hover:bg-blue-700 transition-all duration-200 flex items-center">
+                                    <svg class="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                                        <path fill-rule="evenodd" d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z" clip-rule="evenodd"></path>
+                                    </svg>
+                                    Générer un numéro unique
+                                </button>
+                            </div>
+                            <div x-show="invoiceNumber" class="flex items-center text-green-600 text-sm mt-2">
+                                <svg class="w-4 h-4 mr-1" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+                                </svg>
+                                Numéro de facture saisi.
+                            </div>
                         </div>
 
                         <div class="space-y-2">
@@ -471,6 +486,9 @@ function voyageForm() {
         typeVoyage: 'aller',
         stepNames: ['Facture & Client', 'Type de Voyage', 'Lieux', 'Dates', 'Montants & Paiement', 'Détails'],
         
+        // Invoice number
+        invoiceNumber: '',
+        
         // Vehicle selection data
         vehicleOwnerType: '',
         selectedVehicle: '',
@@ -481,6 +499,59 @@ function voyageForm() {
         init() {
             this.loadVehicles();
             this.watchClientSelection();
+            this.generateInvoiceNumber(); // Auto-generate on load
+        },
+        
+        // Generate invoice number
+        async generateInvoiceNumber() {
+            try {
+                const today = new Date();
+                const year = today.getFullYear();
+                const month = String(today.getMonth() + 1).padStart(2, '0');
+                const day = String(today.getDate()).padStart(2, '0');
+                const dateStr = `${year}${month}${day}`;
+                
+                // Always use the proper format FAC-YYYYMMDD-XXXX
+                // Try to get next sequence from server, but always use proper format
+                try {
+                    const response = await fetch('/api/invoice/next-sequence', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
+                        },
+                        body: JSON.stringify({ date: dateStr })
+                    });
+                    
+                    if (response.ok) {
+                        const data = await response.json();
+                        this.invoiceNumber = `FAC-${dateStr}-${String(data.sequence).padStart(4, '0')}`;
+                        console.log('Generated invoice number from API:', this.invoiceNumber);
+                        return;
+                    }
+                } catch (apiError) {
+                    console.warn('API call failed, using fallback:', apiError);
+                }
+                
+                // Fallback: still use proper format but with 4-digit sequence
+                const sequence = String(Math.floor(Math.random() * 9000) + 1000).padStart(4, '0'); // 1000-9999, padded to 4 digits
+                this.invoiceNumber = `FAC-${dateStr}-${sequence}`;
+                console.log('Generated invoice number (fallback):', this.invoiceNumber);
+                
+            } catch (error) {
+                console.error('Error generating invoice number:', error);
+                // Final fallback: still use proper format
+                const today = new Date();
+                const year = today.getFullYear();
+                const month = String(today.getMonth() + 1).padStart(2, '0');
+                const day = String(today.getDate()).padStart(2, '0');
+                const dateStr = `${year}${month}${day}`;
+                const sequence = String(Math.floor(Math.random() * 9000) + 1000).padStart(4, '0'); // 1000-9999, padded to 4 digits
+                this.invoiceNumber = `FAC-${dateStr}-${sequence}`;
+                console.log('Generated invoice number (final fallback):', this.invoiceNumber);
+            }
         },
         
         // Watch for client selection changes
@@ -584,10 +655,9 @@ function voyageForm() {
         validateStep() {
             let valid = true;
             if (this.currentStep === 0) {
-                const idFacture = document.querySelector('input[name="id_facture"]');
                 const fournisseur = document.querySelector('select[name="fournisseur_id"]');
-                if (!idFacture.value) {
-                    this.showAlert('Veuillez entrer le numéro de facture.');
+                if (!this.invoiceNumber) {
+                    this.showAlert('Veuillez générer un numéro de facture.');
                     valid = false;
                 }
                 if (!fournisseur.value) {

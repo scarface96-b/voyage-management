@@ -24,12 +24,15 @@ class UserController extends Controller
 
     public function create()
     {
-        // Fetch all admin roles and all user roles distinctly
-        //$roles = Role::whereIn('name', ['admin', 'user'])->orderBy('name')->get();
-        // Debug roles data
-        // \Log::info('Roles for create user:', $roles->toArray());
+        // Récupérer tous les rôles
         $roles = Role::all();
-        return view('users.create', compact('roles'));
+        
+        // Récupérer tous les sous-traitants pour le dropdown
+        $subcontractors = User::whereHas('role', function($query) {
+            $query->where('name', 'sous_traitant');
+        })->orderBy('name')->get();
+        
+        return view('users.create', compact('roles', 'subcontractors'));
     }
 
     public function store(Request $request)
@@ -38,7 +41,8 @@ class UserController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
-            'role_id' => ['required', 'exists:roles,id']
+            'role_id' => ['required', 'exists:roles,id'],
+            'subcontractor_id' => ['nullable', 'exists:users,id']
         ]);
 
         $user = User::create([
@@ -48,9 +52,28 @@ class UserController extends Controller
             'role_id' => $request->role_id
         ]);
 
+        // Si un sous-traitant est sélectionné et que l'utilisateur est un chauffeur
+        if ($request->subcontractor_id && $this->isDriverRole($request->role_id)) {
+            \App\Models\SubcontractorDriver::create([
+                'subcontractor_id' => $request->subcontractor_id,
+                'driver_id' => $user->id,
+                'status' => \App\Models\SubcontractorDriver::STATUS_ACTIVE,
+                'assigned_date' => now(),
+            ]);
+        }
+
         return redirect()
             ->route('users.index')
             ->with('success', 'Chauffeur créé avec succès.');
+    }
+
+    /**
+     * Vérifier si le rôle est un rôle de chauffeur
+     */
+    private function isDriverRole($roleId)
+    {
+        $role = Role::find($roleId);
+        return $role && in_array($role->name, ['driver', 'user']);
     }
 
     public function edit(User $user)

@@ -13,7 +13,6 @@ class Client extends Model
 
     protected $fillable = [
         'name',
-        'email',
         'phone',
         'type',
         'company',
@@ -71,6 +70,14 @@ class Client extends Model
     public function voyages(): HasMany
     {
         return $this->hasMany(Voyage::class, 'fournisseur_id');
+    }
+
+    /**
+     * Get the vehicles owned by this client
+     */
+    public function vehicles(): HasMany
+    {
+        return $this->hasMany(Vehicle::class, 'owner_id')->where('owner_type', 'client');
     }
 
     /**

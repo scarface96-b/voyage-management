@@ -27,6 +27,35 @@
       <label for="special_requirements">Special Requirements</label>
       <input id="special_requirements" type="text" v-model="formData.special_requirements" />
     </div>
+    
+    <!-- Financial Information -->
+    <div class="financial-section">
+      <h3>Financial Information</h3>
+      <div class="financial-grid">
+        <div>
+          <label for="montant_achat">Purchase Amount (€)</label>
+          <input id="montant_achat" type="number" v-model.number="formData.montant_achat" min="0" step="0.01" />
+        </div>
+        <div>
+          <label for="montant_vente">Sale Amount (€)</label>
+          <input id="montant_vente" type="number" v-model.number="formData.montant_vente" min="0" step="0.01" />
+        </div>
+        <div>
+          <label for="modalites_paiement">Payment Method</label>
+          <select id="modalites_paiement" v-model="formData.modalites_paiement">
+            <option value="">Select payment method</option>
+            <option value="virement">Bank Transfer</option>
+            <option value="cheque">Check</option>
+            <option value="especes">Cash</option>
+            <option value="carte">Card</option>
+          </select>
+        </div>
+        <div>
+          <label for="echeances">Due Date</label>
+          <input id="echeances" type="date" v-model="formData.echeances" />
+        </div>
+      </div>
+    </div>
     <div>
       <label for="driver_id">Driver</label>
       <select id="driver_id" v-model="formData.driver_id">
@@ -68,5 +97,32 @@ input, select, textarea {
   width: 100%;
   padding: 8px;
   margin-top: 5px;
+}
+
+.financial-section {
+  margin-top: 20px;
+  padding: 15px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background-color: #f8fafc;
+}
+
+.financial-section h3 {
+  margin-top: 0;
+  margin-bottom: 15px;
+  color: #2d3748;
+  font-size: 1.1rem;
+}
+
+.financial-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 15px;
+}
+
+@media (max-width: 768px) {
+  .financial-grid {
+    grid-template-columns: 1fr;
+  }
 }
 </style>

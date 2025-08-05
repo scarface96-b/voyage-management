@@ -8,59 +8,32 @@ use App\Models\Client;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
+use App\Services\VoyageDashboardService;
+use App\Services\VoyageService;
+use App\Services\VoyageCreationService;
 
 class VoyageController extends Controller
 {
+    protected $dashboardService;
+    protected $voyageService;
+    protected $voyageCreationService;
+
+    public function __construct(VoyageDashboardService $dashboardService, VoyageService $voyageService, VoyageCreationService $voyageCreationService)
+    {
+        $this->dashboardService = $dashboardService;
+        $this->voyageService = $voyageService;
+        $this->voyageCreationService = $voyageCreationService;
+    }
+
     public function dashboard()
     {
         $user = Auth::user();
 
-        if ($user && $user->role && $user->role->name === 'admin') {
-            $data = $this->getAdminDashboardData();
-        } else {
-            $data = $this->getSousTraitantDashboardData($user ? $user->id : null);
-        }
+        $data = ($user && $user->role && $user->role->name === 'admin')
+            ? $this->dashboardService->getAdminDashboardData()
+            : $this->dashboardService->getSubcontractorDashboardData($user->id ?? null);
 
         return view('dashboard', $data);
-    }
-
-    private function getAdminDashboardData()
-    {
-        return [
-            'totalVoyages' => Voyage::count(),
-            'activeVoyages' => Voyage::whereNotIn('status', ['complet'])->count(),
-            'pendingValidations' => Voyage::where('status', 'reception_cmr')->count(),
-            'completedVoyages' => Voyage::where('status', 'complet')->count(),
-            'recentVoyages' => Voyage::with(['fournisseur', 'sous_traitant'])
-                                     ->latest('date_recu')
-                                     ->take(5)
-                                     ->get(),
-            'totalUsers' => User::count(),
-            'totalClients' => Client::count(),
-        ];
-    }
-
-    private function getSousTraitantDashboardData($userId)
-    {
-        return [
-            'totalVoyages' => Voyage::where('sous_traitant_id', $userId)->count(),
-            'activeVoyages' => Voyage::where('sous_traitant_id', $userId)
-                                     ->whereNotIn('status', ['complet'])
-                                     ->count(),
-            'pendingValidations' => Voyage::where('sous_traitant_id', $userId)
-                                          ->where('status', 'reception_cmr')
-                                          ->count(),
-            'completedVoyages' => Voyage::where('sous_traitant_id', $userId)
-                                        ->where('status', 'complet')
-                                        ->count(),
-            'recentVoyages' => Voyage::where('sous_traitant_id', $userId)
-                                     ->with(['fournisseur'])
-                                     ->latest('date_recu')
-                                     ->take(5)
-                                     ->get(),
-            'totalUsers' => 1,
-            'totalClients' => 1,
-        ];
     }
 
     public function index()
@@ -82,7 +55,8 @@ class VoyageController extends Controller
     public function create()
     {
         $drivers = User::whereHas('role', fn($q) => $q->where('name', 'sous_traitant'))->get();
-        $suppliers = User::whereHas('role', fn($q) => $q->where('name', 'fournisseur'))->get();
+        // Suppliers are now clients, not users with fournisseur role
+        $suppliers = Client::all();
         // Get clients from the clients table directly
         $clients = Client::all();
 
@@ -96,39 +70,32 @@ class VoyageController extends Controller
     {
         $validated = $request->validated();
 
-        // Removed manual json_encode, handled by model casts
+        // Prepare data for VoyageCreationService
         $validated['special_refrigerated'] = $validated['special_refrigerated'] ?? false;
         $validated['special_dangerous'] = $validated['special_dangerous'] ?? false;
         $validated['special_fragile'] = $validated['special_fragile'] ?? false;
+        
         if (isset($validated['driver_id'])) {
             $validated['sous_traitant_id'] = $validated['driver_id'];
         }
         
         // Handle vehicle assignment
         if (isset($validated['vehicle_id']) && $validated['vehicle_id']) {
-            // Store vehicle assignment info
             $validated['assigned_vehicle_id'] = $validated['vehicle_id'];
             $validated['vehicle_owner_type'] = $validated['vehicle_owner_type'] ?? null;
         }
-        
-        // Set default status fields if not provided
-        $validated['status'] = $validated['status'] ?? Voyage::STATUS_INITIAL;
-        $validated['status_doc'] = $validated['status_doc'] ?? Voyage::DOC_PUBLISHED;
-        $validated['status_div'] = $validated['status_div'] ?? Voyage::DIV_NOT_CONFIRMED;
-        $validated['status_voyage'] = $validated['status_voyage'] ?? Voyage::VOYAGE_INITIAL;
 
-        $voyage = Voyage::create($validated);
+        try {
+            // Use VoyageCreationService for proper ID generation and creation
+            $voyage = $this->voyageCreationService->createVoyage($validated);
 
-        // Create notification for the selected driver
-        if (isset($validated['driver_id'])) {
-            \App\Models\Notification::create([
-                'user_id' => $validated['driver_id'],
-                'voyage_id' => $voyage->id,
-                'message' => 'Un nouveau voyage vous a été assigné. Numéro de facture: ' . $voyage->id_facture,
-            ]);
+            return redirect()->route('voyages.index')->with('success', 'Voyage créé avec succès.');
+
+        } catch (\Exception $e) {
+            return redirect()->back()
+                ->withInput()
+                ->withErrors(['error' => 'Erreur lors de la création du voyage: ' . $e->getMessage()]);
         }
-
-        return redirect()->route('voyages.index')->with('success', 'Voyage créé avec succès.');
     }
 
     /**

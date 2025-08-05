@@ -314,34 +314,34 @@ export default {
       return voyage.status === 'decrochage'
     },
     assignVoyage(voyage) {
-      // Implement assign logic
       console.log('Assigning voyage:', voyage.id)
+      this.$emit('assign-voyage', voyage)
       this.activeActionMenu = null
     },
     validateAttribution(voyage) {
-      // Implement validation logic
       console.log('Validating attribution for voyage:', voyage.id)
+      this.$emit('validate-attribution', voyage)
       this.activeActionMenu = null
     },
     validateDecrochage(voyage) {
-      // Implement validation logic
       console.log('Validating decrochage for voyage:', voyage.id)
+      this.$emit('validate-decrochage', voyage)
       this.activeActionMenu = null
     },
     validateCMR(voyage) {
-      // Implement validation logic
       console.log('Validating CMR for voyage:', voyage.id)
+      this.$emit('validate-cmr', voyage)
       this.activeActionMenu = null
     },
     duplicateVoyage(voyage) {
-      // Implement duplicate logic
       console.log('Duplicating voyage:', voyage.id)
+      this.$emit('duplicate-voyage', voyage)
       this.activeActionMenu = null
     },
     deleteVoyage(voyage) {
-      if (confirm('Are you sure you want to delete this voyage?')) {
-        // Implement delete logic
+      if (confirm('Êtes-vous sûr de vouloir supprimer ce voyage?')) {
         console.log('Deleting voyage:', voyage.id)
+        this.$emit('delete-voyage', voyage)
       }
       this.activeActionMenu = null
     }

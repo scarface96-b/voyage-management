@@ -9,11 +9,11 @@ class CreateVoyageRequest extends BaseVoyageRequest
     public function rules(): array
     {
         return [
-            'id_facture' => ['required', 'string', 'max:255', 'unique:voyages,id_facture'],
+            'id_facture' => ['nullable', 'string', 'max:255'], // Supprimé unique car auto-généré par VoyageCreationService
             'date_recu' => ['required', 'date'],
             'tracteur_matricule' => ['required', 'string', 'max:255'],
             'sr_matricule' => ['required', 'string', 'max:255'],
-            'fournisseur_id' => ['required', 'exists:users,id'],
+            'fournisseur_id' => ['required', 'exists:clients,id'],
             'type_voyage' => ['required', Rule::in(['aller', 'retour', 'aller-retour'])],
             'depart_place_type' => ['required', 'string', 'max:255'],
             'arrive_place_type' => ['required', 'string', 'max:255'],
@@ -40,8 +40,6 @@ class CreateVoyageRequest extends BaseVoyageRequest
     public function messages(): array
     {
         return [
-            'id_facture.required' => 'Le numéro de facture est obligatoire.',
-            'id_facture.unique' => 'Ce numéro de facture existe déjà.',
             'date_recu.required' => 'La date de réception est obligatoire.',
             'tracteur_matricule.required' => 'Le matricule du tracteur est obligatoire.',
             'sr_matricule.required' => 'Le matricule S/R est obligatoire.',

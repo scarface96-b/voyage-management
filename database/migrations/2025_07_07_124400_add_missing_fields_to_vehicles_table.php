@@ -17,7 +17,7 @@ return new class extends Migration
                 $table->string('name')->after('id');
             }
             if (!Schema::hasColumn('vehicles', 'license_plate')) {
-                $table->string('license_plate')->after('registration_number');
+                $table->string('license_plate')->nullable()->after('registration_number');
             }
             if (!Schema::hasColumn('vehicles', 'type')) {
                 $table->string('type')->after('license_plate');

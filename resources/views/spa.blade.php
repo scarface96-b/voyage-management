@@ -23,9 +23,14 @@
         // Pass Laravel data to Vue
         window.Laravel = {
             csrfToken: '{{ csrf_token() }}',
-            user: @json(auth()->user()),
-            apiUrl: '{{ url('/api') }}',
+            user: null,
+            apiUrl: '{{ url('/api') }}'
         };
+        
+        // Set user data if authenticated
+        @if(auth()->check())
+        window.Laravel.user = {!! json_encode(auth()->user()) !!};
+        @endif
     </script>
 </body>
 </html>

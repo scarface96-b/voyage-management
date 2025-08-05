@@ -7,6 +7,7 @@ use App\Models\Vehicle;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Support\Facades\Log;
 
 class VehicleController extends Controller
 {
@@ -72,8 +73,20 @@ class VehicleController extends Controller
                 'insurance_expiry' => 'nullable|date',
                 'notes' => 'nullable|string|max:1000',
                 'owner_type' => 'nullable|string|in:company,client,subcontractor',
-                'owner_id' => 'nullable|integer|exists:clients,id',
+                'owner_id' => 'nullable|integer',
             ]);
+
+            // Additional validation for owner_id based on owner_type
+            if ($request->input('owner_type') === 'client') {
+                $request->validate([
+                    'owner_id' => 'exists:clients,id',
+                ]);
+            } elseif ($request->input('owner_type') === 'subcontractor') {
+                $request->validate([
+                    'owner_id' => 'exists:users,id',
+                ]);
+            }
+
 
             // Map license_plate to both registration_number and license_plate for database storage
             $licenseValue = $validated['license_plate'];
@@ -157,22 +170,54 @@ class VehicleController extends Controller
      */
     public function destroy(Vehicle $vehicle): JsonResponse
     {
-        // Check if vehicle is currently assigned to any active voyages
-        $activeVoyages = $vehicle->voyages()->whereNotIn('status', ['complet', 'cancelled'])->count();
+        try {
+            // Check if vehicle is currently assigned to any active voyages
+            $activeVoyages = $vehicle->voyages()->whereNotIn('status', ['complet', 'cancelled'])->count();
 
-        if ($activeVoyages > 0) {
+            if ($activeVoyages > 0) {
+                // Get the active voyages for better error message
+                $activeVoyagesList = $vehicle->voyages()
+                    ->whereNotIn('status', ['complet', 'cancelled'])
+                    ->pluck('reference')
+                    ->take(3)
+                    ->toArray();
+                
+                $voyageText = implode(', ', $activeVoyagesList);
+                if ($activeVoyages > 3) {
+                    $voyageText .= ' and ' . ($activeVoyages - 3) . ' more';
+                }
+
+                return response()->json([
+                    'success' => false,
+                    'message' => "Cannot delete vehicle '{$vehicle->name}' because it has {$activeVoyages} active voyage(s): {$voyageText}. Please complete or cancel these voyages first."
+                ], 422);
+            }
+
+            // Store vehicle name for success message
+            $vehicleName = $vehicle->name;
+            $vehicleType = $vehicle->owner_type;
+
+            // Delete the vehicle (foreign key constraints will handle related records)
+            $vehicle->delete();
+
+            return response()->json([
+                'success' => true,
+                'message' => "Vehicle '{$vehicleName}' ({$vehicleType}) has been deleted successfully."
+            ]);
+
+        } catch (\Exception $e) {
+            Log::error('Error deleting vehicle: ' . $e->getMessage(), [
+                'vehicle_id' => $vehicle->id,
+                'vehicle_name' => $vehicle->name,
+                'owner_type' => $vehicle->owner_type,
+                'error' => $e->getMessage()
+            ]);
+
             return response()->json([
                 'success' => false,
-                'message' => 'Cannot delete vehicle with active voyages'
-            ], 422);
+                'message' => 'An error occurred while deleting the vehicle: ' . $e->getMessage()
+            ], 500);
         }
-
-        $vehicle->delete();
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Vehicle deleted successfully'
-        ]);
     }
 
     /**

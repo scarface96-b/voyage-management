@@ -17,7 +17,7 @@ class UpdateVoyageRequest extends FormRequest
         $voyageId = $this->route('voyage') ? $this->route('voyage')->id : null;
 
         return [
-            'id_facture' => 'required|string|max:255|unique:voyages,id_facture,' . $voyageId,
+            'id_facture' => 'nullable|string|max:255|unique:voyages,id_facture,' . $voyageId,
             'date_recu' => 'required|date',
             'tracteur_matricule' => 'required|string|max:255',
             'sr_matricule' => 'required|string|max:255',
@@ -53,7 +53,6 @@ class UpdateVoyageRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'id_facture.required' => 'Le numéro de facture est obligatoire.',
             'id_facture.unique' => 'Ce numéro de facture existe déjà.',
             'date_recu.required' => 'La date de réception est obligatoire.',
             'tracteur_matricule.required' => 'Le matricule du tracteur est obligatoire.',

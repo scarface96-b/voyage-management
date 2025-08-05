@@ -24,36 +24,70 @@ class CRMController extends Controller
     {
         $request->validate([
             'name' => 'required|string|max:255',
-            'email' => 'nullable|email|unique:clients,email',
             'phone' => 'nullable|string|max:20',
             'address' => 'nullable|string',
+            'type' => 'required|string|in:individual,company',
+            'status' => 'required|string|in:active,inactive,suspended',
             'notes' => 'nullable|string',
-            'vehicles' => 'nullable|string', // JSON string of vehicles
+            'vehicles' => 'nullable|array',
+            'vehicles.*.name' => 'required_with:vehicles|string|max:255',
+            'vehicles.*.type' => 'required_with:vehicles|string|in:truck,van,trailer,semi_trailer,other',
+            'vehicles.*.brand' => 'nullable|string|max:100',
+            'vehicles.*.model' => 'nullable|string|max:100',
+            'vehicles.*.year' => 'nullable|integer|min:1900|max:2030',
+            'vehicles.*.license_plate' => 'nullable|string|max:20',
+            'vehicles.*.capacity' => 'nullable|numeric|min:0',
+            'vehicles.*.fuel_type' => 'nullable|string|in:diesel,gasoline,electric,hybrid,other',
+            'vehicles.*.notes' => 'nullable|string',
         ]);
 
         // Create the client
-        $client = Client::create($request->only(['name', 'email', 'phone', 'address', 'notes']));
+        $client = Client::create($request->only(['name', 'phone', 'address', 'type', 'status', 'notes']));
 
-        // Handle vehicles if provided
-        if ($request->vehicles) {
-            $vehicles = json_decode($request->vehicles, true);
-            if (is_array($vehicles)) {
-                foreach ($vehicles as $vehicleData) {
+        // Create vehicles if provided
+        if ($request->has('vehicles') && is_array($request->vehicles)) {
+            foreach ($request->vehicles as $vehicleData) {
+                if (!empty($vehicleData['name']) && !empty($vehicleData['type'])) {
+                    // Generate registration number
+                    $registrationNumber = 'CLI-' . str_pad($client->id, 3, '0', STR_PAD_LEFT) . '-' . 
+                                        (Vehicle::where('owner_type', 'client')->where('owner_id', $client->id)->count() + 1) . 
+                                        '-' . date('Y');
+                    
                     Vehicle::create([
                         'name' => $vehicleData['name'],
                         'type' => $vehicleData['type'],
-                        'license_plate' => $vehicleData['license_plate'],
                         'brand' => $vehicleData['brand'] ?? null,
                         'model' => $vehicleData['model'] ?? null,
-                        'status' => $vehicleData['status'],
+                        'year' => $vehicleData['year'] ?? null,
+                        'license_plate' => $vehicleData['license_plate'] ?? null,
+                        'registration_number' => $registrationNumber,
+                        'capacity' => $vehicleData['capacity'] ?? null,
+                        'fuel_type' => $vehicleData['fuel_type'] ?? 'diesel',
+                        'status' => 'available',
                         'owner_type' => 'client',
                         'owner_id' => $client->id,
+                        'gps_enabled' => true,
+                        'notes' => $vehicleData['notes'] ?? null,
                     ]);
                 }
             }
         }
 
-        return redirect()->route('crm.clients.index')->with('success', 'Client et véhicules créés avec succès.');
+        $vehicleCount = Vehicle::where('owner_type', 'client')->where('owner_id', $client->id)->count();
+        $message = $vehicleCount > 0 
+            ? "Client créé avec succès avec {$vehicleCount} véhicule(s)." 
+            : 'Client créé avec succès.';
+
+        // Handle JSON requests (from Vue components)
+        if ($request->expectsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => $message,
+                'client' => $client->load('vehicles'),
+            ], 201);
+        }
+
+        return redirect()->route('crm.clients.index')->with('success', $message);
     }
 
     public function showClient(Client $client)
@@ -71,13 +105,14 @@ class CRMController extends Controller
     {
         $request->validate([
             'name' => 'required|string|max:255',
-            'email' => 'nullable|email|unique:clients,email,' . $client->id,
             'phone' => 'nullable|string|max:20',
             'address' => 'nullable|string',
+            'type' => 'required|string|in:individual,company',
+            'status' => 'required|string|in:active,inactive,suspended',
             'notes' => 'nullable|string',
         ]);
 
-        $client->update($request->all());
+        $client->update($request->only(['name', 'phone', 'address', 'type', 'status', 'notes']));
 
         return redirect()->route('crm.clients.index')->with('success', 'Client updated successfully.');
     }
